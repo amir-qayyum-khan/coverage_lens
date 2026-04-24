@@ -6,7 +6,8 @@ export const YOU_APPS = [
     { name: 'YouOperateUI', url: 'https://git.example.com/Example/ExampleDRTYouOperateUI.git' },
     { name: 'YouBookUI', url: 'https://git.example.com/Example/ExampleDRTYouBookUI.git' },
     { name: 'YouDriveUI', url: 'https://git.example.com/Example/ExampleDRTYouDriveUI.git' },
-    { name: 'YouDriveAdminUI', url: 'https://git.example.com/Example/ExampleDRTYouDriveAdminUI.git' }
+    { name: 'YouDriveAdminUI', url: 'https://git.example.com/Example/ExampleDRTYouDriveAdminUI.git' },
+    { name: 'YouCertUI', url: 'https://git.example.com/Example/ExampleDRTYouCertUI.git' }
 ];
 
 export const WE_APPS = [
@@ -17,7 +18,6 @@ export const WE_APPS = [
     { name: 'CommonUI', url: 'https://git.example.com/Example/ExampleDRTCommonUI.git' },
     { name: 'TravelmateWeUI', url: 'https://git.example.com/Example/ExampleDRTTravelmateWeUI.git' },
     { name: 'BatchSchedulingAgentUI', url: 'https://git.example.com/Example/ExampleDRTBatchSchedulingAgentUI.git' },
-    { name: 'YouCertUI', url: 'https://git.example.com/Example/ExampleDRTYouCertUI.git' },
     { name: 'FrameworkUI', url: 'https://git.example.com/Example/ExampleFrameworkUI.git' }
 ];
 
