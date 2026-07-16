@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import SuperDashboard from './SuperDashboard';
 
 describe('SuperDashboard', () => {
@@ -8,41 +8,15 @@ describe('SuperDashboard', () => {
     beforeEach(() => {
         mockFetchRemoteCoverage.mockClear();
         window.electronAPI = {
-            fetchRemoteCoverage: mockFetchRemoteCoverage,
-            getAppPreferences: jest.fn().mockResolvedValue({
-                success: true,
-                data: { ExampleJunctionSetupEnabled: true }
-            }),
-            setAppPreferences: jest.fn().mockResolvedValue({
-                success: true,
-                data: { ExampleJunctionSetupEnabled: false }
-            })
+            fetchRemoteCoverage: mockFetchRemoteCoverage
         };
     });
 
-    test('renders junction toggle checked by default', async () => {
+    test('does not render junction setup toggle', async () => {
         render(<SuperDashboard knownClonePaths={[]} />);
-
-        const toggle = await screen.findByRole('checkbox', {
-            name: /enable Example junction links/i
-        });
-        expect(toggle).toBeChecked();
-    });
-
-    test('persists junction toggle when unchecked', async () => {
-        render(<SuperDashboard knownClonePaths={[]} />);
-
-        const toggle = await screen.findByRole('checkbox', {
-            name: /enable Example junction links/i
-        });
-        fireEvent.click(toggle);
-
-        await waitFor(() => {
-            expect(window.electronAPI.setAppPreferences).toHaveBeenCalledWith({
-                ExampleJunctionSetupEnabled: false
-            });
-        });
-        expect(toggle).not.toBeChecked();
+        expect(await screen.findByRole('button', { name: /refresh/i })).toBeInTheDocument();
+        expect(screen.queryByRole('checkbox', { name: /junction/i })).not.toBeInTheDocument();
+        expect(screen.queryByText(/Enable Example junction links/i)).not.toBeInTheDocument();
     });
 
     test('renders refresh button', async () => {
