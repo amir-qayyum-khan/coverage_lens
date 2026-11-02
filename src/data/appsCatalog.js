@@ -109,7 +109,7 @@ const WE_APPS = [
     {
         name: 'FrameworkUI',
         url: 'https://git.example.com/Example/ExampleFrameworkUI.git',
-        defaultBranch: 'developV2'
+        defaultBranch: 'develop'
     },
     {
         name: 'DriverCom',
