@@ -1,6 +1,6 @@
 {
     "name": "CodeCoverageLens-lens",
-    "version": "1.2.3",
+    "version": "1.2.4",
     "description": "Desktop application for analyzing code metrics and test coverage",
     "main": "main.js",
     "scripts": {
