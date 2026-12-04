@@ -95,12 +95,6 @@ const WE_APPS = [
         defaultBranch: 'developV2'
     },
     {
-        name: 'TravelmateWeUI',
-        url: 'https://git.example.com/Example/ExampleDRTTravelmateWeUI.git',
-        junctions: [...JUNCTIONS_STANDARD],
-        defaultBranch: 'develop'
-    },
-    {
         name: 'BatchSchedulingAgentUI',
         url: 'https://git.example.com/Example/ExampleDRTBatchSchedulingAgentUI.git',
         junctions: [...JUNCTIONS_STANDARD],

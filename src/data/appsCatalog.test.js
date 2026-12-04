@@ -53,7 +53,6 @@ describe('appsCatalog', () => {
         expect(byName.CoreUI).toEqual(JUNCTIONS_CORE);
         expect(byName['WeCertNEMT-UI']).toEqual(JUNCTIONS_STANDARD);
         expect(byName.CertUI).toEqual(JUNCTIONS_STANDARD);
-        expect(byName.TravelmateWeUI).toEqual(JUNCTIONS_STANDARD);
         expect(byName.BatchSchedulingAgentUI).toEqual(JUNCTIONS_STANDARD);
         expect(byName.DriverCom).toEqual(JUNCTIONS_STANDARD);
 
