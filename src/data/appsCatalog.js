@@ -95,12 +95,6 @@ const WE_APPS = [
         defaultBranch: 'developV2'
     },
     {
-        name: 'TravelmateWeUI',
-        url: 'https://git.we-support.se/Trapeze/TrapezeDRTTravelmateWeUI.git',
-        junctions: [...JUNCTIONS_STANDARD],
-        defaultBranch: 'develop'
-    },
-    {
         name: 'BatchSchedulingAgentUI',
         url: 'https://git.we-support.se/Trapeze/TrapezeDRTBatchSchedulingAgentUI.git',
         junctions: [...JUNCTIONS_STANDARD],

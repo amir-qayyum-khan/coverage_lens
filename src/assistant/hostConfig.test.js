@@ -5,7 +5,7 @@ describe('buildHostConfig', () => {
     const cfg = buildHostConfig({ youApps: YOU_APPS, weApps: WE_APPS });
 
     it('lists every catalog app as an entity', () => {
-        expect(Object.keys(cfg.entities.app)).toHaveLength(17);
+        expect(Object.keys(cfg.entities.app)).toHaveLength(YOU_APPS.length + WE_APPS.length);
         expect(cfg.entities.app.CommonUI).toEqual(expect.arrayContaining(['we common', 'common', 'commonui']));
         expect(cfg.entities.app.CoreUI).toEqual(expect.arrayContaining(['wecore', 'we core', 'core']));
         expect(cfg.entities.app.LaunchpadUI).toContain('launchpadui');
