@@ -46,11 +46,11 @@ describe('AssistantTab', () => {
     });
 
     test('renders answer', async () => {
-        mockSend.mockResolvedValue({ type: 'answer', text: 'CoreUI: 80,499 / 106,235 lines covered (75.8%)' });
+        mockSend.mockResolvedValue({ type: 'answer', text: 'ExampleCore: 80,499 / 106,235 lines covered (75.8%)' });
         render(<AssistantTab knownClonePaths={[]} />);
         await waitFor(() => expect(screen.getByPlaceholderText(/ask about/i)).not.toBeDisabled());
         ask('total number of lines cover in wecore');
-        expect(await screen.findByText('CoreUI: 80,499 / 106,235 lines covered (75.8%)')).toBeInTheDocument();
+        expect(await screen.findByText('ExampleCore: 80,499 / 106,235 lines covered (75.8%)')).toBeInTheDocument();
         expect(mockSend).toHaveBeenCalledWith('total number of lines cover in wecore', expect.any(Object));
         expect(mockRegisterTool).toHaveBeenCalledWith('run_unit_tests', expect.any(Function));
     });
@@ -58,26 +58,26 @@ describe('AssistantTab', () => {
     test('shows tool status', async () => {
         let release;
         mockSend.mockImplementation((msg, opts) => {
-            opts.onToolStart({ tool: 'run_unit_tests', params: { app: 'CommonUI' } });
+            opts.onToolStart({ tool: 'run_unit_tests', params: { app: 'ExampleCommon' } });
             return new Promise((resolve) => { release = resolve; });
         });
         render(<AssistantTab knownClonePaths={[]} />);
         await waitFor(() => expect(screen.getByPlaceholderText(/ask about/i)).not.toBeDisabled());
         ask('execute we common test');
-        expect(await screen.findByText('Opening test run for CommonUI…')).toBeInTheDocument();
+        expect(await screen.findByText('Opening test run for ExampleCommon…')).toBeInTheDocument();
         release({ type: 'answer', text: 'done' });
-        await waitFor(() => expect(screen.queryByText('Opening test run for CommonUI…')).not.toBeInTheDocument());
+        await waitFor(() => expect(screen.queryByText('Opening test run for ExampleCommon…')).not.toBeInTheDocument());
     });
 
     test('clarify options clickable', async () => {
         mockSend
-            .mockResolvedValueOnce({ type: 'clarify', text: 'Which app?', options: ['CommonUI', 'CoreUI'] })
+            .mockResolvedValueOnce({ type: 'clarify', text: 'Which app?', options: ['ExampleCommon', 'ExampleCore'] })
             .mockResolvedValueOnce({ type: 'answer', text: 'ok' });
         render(<AssistantTab knownClonePaths={[]} />);
         await waitFor(() => expect(screen.getByPlaceholderText(/ask about/i)).not.toBeDisabled());
         ask('run tests');
-        fireEvent.click(await screen.findByRole('button', { name: 'CommonUI' }));
-        await waitFor(() => expect(mockSend).toHaveBeenCalledWith('CommonUI', expect.any(Object)));
+        fireEvent.click(await screen.findByRole('button', { name: 'ExampleCommon' }));
+        await waitFor(() => expect(mockSend).toHaveBeenCalledWith('ExampleCommon', expect.any(Object)));
     });
 
     test('model load error stops polling and shows retry state', async () => {

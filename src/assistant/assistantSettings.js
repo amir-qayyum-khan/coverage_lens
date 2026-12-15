@@ -1,21 +1,11 @@
-const { getAppsConfig } = require('../data/appsConfigLoader');
-
 /**
- * Administrator contact from apps.config.json (assistant.adminEmail).
- * @returns {string}
- */
-function getAssistantAdminEmail() {
-    return getAppsConfig().assistant.adminEmail || '';
-}
-
-/**
- * "ask your administrator (email)" fragment, or just "ask your administrator" when no email is set.
+ * Renderer-safe assistant copy (no filesystem / config imports).
  * @param {string} [email]
  * @returns {string}
  */
 function askAdministrator(email) {
-    const resolved = email !== undefined ? email : getAssistantAdminEmail();
+    const resolved = typeof email === 'string' ? email.trim() : '';
     return resolved ? `ask your administrator (${resolved})` : 'ask your administrator';
 }
 
-module.exports = { getAssistantAdminEmail, askAdministrator };
+module.exports = { askAdministrator };

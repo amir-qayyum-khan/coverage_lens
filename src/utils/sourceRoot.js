@@ -4,7 +4,7 @@ const { buildSourceRootByRepoFolder } = require('../data/appsCatalog');
 
 /**
  * Relative segments from repo root to the main JS source tree (first match wins).
- * Covers CRA-style `src/`, CoreUI-style `source/src/`, and DriverCom-style `source/UI/src/`.
+ * Covers CRA-style `src/`, ExampleCore-style `source/src/`, and ExampleDriver-style `source/UI/src/`.
  */
 const SOURCE_ROOT_RELATIVE_CANDIDATES = [
     'src',
@@ -40,7 +40,7 @@ function resolveCatalogSourceRootPath(basePath, catalogRel) {
 function findSourceRootUnder(basePath) {
     if (!basePath || !fs.existsSync(basePath)) return null;
 
-    // Catalog override (e.g. YouTravel/YouDrive → `components`, DriverCom → source/UI/src)
+    // Catalog override (e.g. YouTravel/YouDrive → `components`, ExampleDriver → source/UI/src)
     const folder = path.basename(basePath);
     const catalogRel = SOURCE_ROOT_BY_REPO_FOLDER[folder];
     if (catalogRel) {
@@ -153,7 +153,7 @@ function isFullSourceTreeScope(scopeRelativeToRoot) {
 }
 
 /**
- * Jest config rootDir when it differs from package root (e.g. CoreUI uses `source`).
+ * Jest config rootDir when it differs from package root (e.g. ExampleCore uses `source`).
  * @param {string} projectRoot
  * @param {function} [loadConfig] - (configPath) => config object
  * @returns {string}
@@ -201,7 +201,7 @@ function resolveJestCoverageScope(projectRoot, targetAnalysisPath) {
 }
 
 /**
- * Relative scope for collectCoverageFrom when running Jest from jestRoot (e.g. "src" for CoreUI).
+ * Relative scope for collectCoverageFrom when running Jest from jestRoot (e.g. "src" for ExampleCore).
  * @param {string} jestRoot - Directory containing package.json / jest config
  * @returns {string} Scope relative to jestRoot, or empty for project-wide glob
  */

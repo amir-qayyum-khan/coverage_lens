@@ -7,7 +7,7 @@ const {
 } = require('../data/appsCatalog');
 
 function commonPath() {
-    const commonUI = getSecondaryApps().find((a) => a.name === 'CommonUI');
+    const commonUI = getSecondaryApps().find((a) => a.name === 'ExampleCommon');
     return `D:\\repos\\${repoFolderKeyFromUrl(commonUI.url)}`;
 }
 const cov = (covered, total) => ({ covered, total, pct: (covered / total) * 100 });
@@ -31,7 +31,9 @@ function make(paths = ['D:\\repos\\Other', commonPath()]) {
         weApps: getSecondaryApps(),
         knownClonePaths: paths,
         fetchAppCoverage: jest.fn(),
-        sumLoadedTestCounts: sum
+        sumLoadedTestCounts: sum,
+        adminEmail: 'admin@example.com',
+        defaultBranchFallback: resolveAppDefaultBranch(null)
     };
     return { deps, handlers: createToolHandlers(deps) };
 }
@@ -40,7 +42,7 @@ describe('run_unit_tests', () => {
     it('rejects and opens no window when folder selection is cancelled', async () => {
         const { deps, handlers } = make();
         deps.electronAPI.selectFolder.mockResolvedValue(null);
-        await expect(handlers.run_unit_tests({ app: 'CommonUI' }, {})).rejects.toThrow('No folder selected');
+        await expect(handlers.run_unit_tests({ app: 'ExampleCommon' }, {})).rejects.toThrow('No folder selected');
         expect(deps.electronAPI.openDetachedWindow).not.toHaveBeenCalled();
     });
 
@@ -52,20 +54,20 @@ describe('run_unit_tests', () => {
     it('defaults the dialog to the parent of the hinted clone and opens the window', async () => {
         const { deps, handlers } = make();
         deps.electronAPI.selectFolder.mockResolvedValue('D:\\base');
-        const res = await handlers.run_unit_tests({ app: 'CommonUI', branch: 'release/2.1' }, {});
+        const res = await handlers.run_unit_tests({ app: 'ExampleCommon', branch: 'release/2.1' }, {});
         expect(deps.electronAPI.selectFolder).toHaveBeenCalledWith({
-            title: 'Select folder to clone CommonUI into',
+            title: 'Select folder to clone ExampleCommon into',
             defaultPath: 'D:\\repos'
         });
-        const commonUIApp = getSecondaryApps().find((a) => a.name === 'CommonUI');
+        const commonUIApp = getSecondaryApps().find((a) => a.name === 'ExampleCommon');
         expect(deps.electronAPI.openDetachedWindow).toHaveBeenCalledWith(commonUIApp, 'release/2.1', 'D:\\base');
-        expect(res).toEqual({ app: 'CommonUI', folder: 'D:\\base', branch: 'release/2.1' });
+        expect(res).toEqual({ app: 'ExampleCommon', folder: 'D:\\base', branch: 'release/2.1' });
     });
 
     it('trims an explicit branch', async () => {
         const { deps, handlers } = make();
         deps.electronAPI.selectFolder.mockResolvedValue('D:\\base');
-        const res = await handlers.run_unit_tests({ app: 'CommonUI', branch: '  developV2 ' }, {});
+        const res = await handlers.run_unit_tests({ app: 'ExampleCommon', branch: '  developV2 ' }, {});
         expect(res.branch).toBe('developV2');
         expect(deps.electronAPI.openDetachedWindow.mock.calls[0][1]).toBe('developV2');
     });
@@ -73,8 +75,8 @@ describe('run_unit_tests', () => {
     it.each([[undefined], [''], ['   ']])('falls back to the catalog default branch for %p', async (branch) => {
         const { deps, handlers } = make();
         deps.electronAPI.selectFolder.mockResolvedValue('D:\\base');
-        const res = await handlers.run_unit_tests({ app: 'CommonUI', branch }, {});
-        const commonUIApp = getSecondaryApps().find((a) => a.name === 'CommonUI');
+        const res = await handlers.run_unit_tests({ app: 'ExampleCommon', branch }, {});
+        const commonUIApp = getSecondaryApps().find((a) => a.name === 'ExampleCommon');
         const expected = resolveAppDefaultBranch(commonUIApp);
         expect(res.branch).toBe(expected);
         expect(deps.electronAPI.openDetachedWindow).toHaveBeenCalledWith(commonUIApp, expected, 'D:\\base');
@@ -83,14 +85,14 @@ describe('run_unit_tests', () => {
     it('matches the clone-path hint case-insensitively', async () => {
         const { deps, handlers } = make(['D:\\repos\\Other', commonPath().toLowerCase()]);
         deps.electronAPI.selectFolder.mockResolvedValue(null);
-        await expect(handlers.run_unit_tests({ app: 'CommonUI' }, {})).rejects.toThrow();
+        await expect(handlers.run_unit_tests({ app: 'ExampleCommon' }, {})).rejects.toThrow();
         expect(deps.electronAPI.selectFolder.mock.calls[0][0].defaultPath).toBe('d:\\repos');
     });
 
     it('passes no default path when there is no hint', async () => {
         const { deps, handlers } = make([]);
         deps.electronAPI.selectFolder.mockResolvedValue(null);
-        await expect(handlers.run_unit_tests({ app: 'CommonUI' }, {})).rejects.toThrow();
+        await expect(handlers.run_unit_tests({ app: 'ExampleCommon' }, {})).rejects.toThrow();
         expect(deps.electronAPI.selectFolder.mock.calls[0][0].defaultPath).toBeUndefined();
     });
 });
@@ -99,7 +101,7 @@ describe('get_coverage', () => {
     it('rounds a single metric', async () => {
         const { deps, handlers } = make();
         deps.fetchAppCoverage.mockResolvedValue({ lines: { covered: 80499, total: 106235, pct: 75.77 } });
-        expect(await handlers.get_coverage({ app: 'CommonUI', metric: 'lines' })).toEqual({
+        expect(await handlers.get_coverage({ app: 'ExampleCommon', metric: 'lines' })).toEqual({
             metric: 'lines',
             covered: 80499,
             total: 106235,
@@ -110,7 +112,7 @@ describe('get_coverage', () => {
     it('returns all three metrics', async () => {
         const { deps, handlers } = make();
         deps.fetchAppCoverage.mockResolvedValue({ lines: cov(1, 2), statements: cov(1, 2), branches: cov(1, 4) });
-        const res = await handlers.get_coverage({ app: 'CommonUI', metric: 'all' });
+        const res = await handlers.get_coverage({ app: 'ExampleCommon', metric: 'all' });
         expect(res.items).toHaveLength(3);
         expect(res.items[2]).toEqual({ metric: 'branches', covered: 1, total: 4, pct: 25 });
     });
@@ -118,8 +120,8 @@ describe('get_coverage', () => {
     it('rejects with no data', async () => {
         const { deps, handlers } = make();
         deps.fetchAppCoverage.mockResolvedValue(null);
-        await expect(handlers.get_coverage({ app: 'CoreUI', metric: 'all' })).rejects.toThrow(
-            'No coverage data found for CoreUI'
+        await expect(handlers.get_coverage({ app: 'ExampleCore', metric: 'all' })).rejects.toThrow(
+            'No coverage data found for ExampleCore'
         );
     });
 });
@@ -128,15 +130,15 @@ describe('get_test_totals', () => {
     it('sums only WE apps and lists those without data', async () => {
         const { deps, handlers } = make();
         deps.fetchAppCoverage.mockImplementation(async (app) => {
-            if (app.name === 'CoreUI') return null;
-            if (app.name === 'CommonUI') throw new Error('net');
+            if (app.name === 'ExampleCore') return null;
+            if (app.name === 'ExampleCommon') throw new Error('net');
             return { tests: { passedTests: 9, failedTests: 1, totalTests: 10 } };
         });
         const res = await handlers.get_test_totals({ group: 'we' });
         const n = getSecondaryApps().length;
         expect(res.group).toBe('we');
         expect(res.appsCounted).toBe(n - 2);
-        expect([...res.appsWithoutData].sort()).toEqual(['CommonUI', 'CoreUI']);
+        expect([...res.appsWithoutData].sort()).toEqual(['ExampleCommon', 'ExampleCore']);
         expect(res.totalTests).toBe((n - 2) * 10);
         expect(res.passedTests).toBe((n - 2) * 9);
         expect(res.failedTests).toBe(n - 2);
@@ -146,12 +148,12 @@ describe('get_test_totals', () => {
     it('returns only the named app when app is given', async () => {
         const { deps, handlers } = make();
         deps.fetchAppCoverage.mockResolvedValue({ tests: { passedTests: 9, failedTests: 1, totalTests: 10 } });
-        const res = await handlers.get_test_totals({ app: 'LaunchpadUI' });
-        expect(res.group).toBe('LaunchpadUI');
+        const res = await handlers.get_test_totals({ app: 'ExampleLaunchpad' });
+        expect(res.group).toBe('ExampleLaunchpad');
         expect(res.appsCounted).toBe(1);
         expect(res.failedTests).toBe(1);
         expect(deps.fetchAppCoverage).toHaveBeenCalledTimes(1);
-        expect(deps.fetchAppCoverage.mock.calls[0][0].name).toBe('LaunchpadUI');
+        expect(deps.fetchAppCoverage.mock.calls[0][0].name).toBe('ExampleLaunchpad');
     });
 
     it('defaults to all groups', async () => {
@@ -206,13 +208,13 @@ describe('get_group_coverage', () => {
     it('counts failed and null apps in appsWithoutData and skips them in sums', async () => {
         const { deps, handlers } = make();
         deps.fetchAppCoverage.mockImplementation(async (app) => {
-            if (app.name === 'CoreUI') return null;
-            if (app.name === 'CommonUI') throw new Error('net');
+            if (app.name === 'ExampleCore') return null;
+            if (app.name === 'ExampleCommon') throw new Error('net');
             return blk(5, 10);
         });
         const res = await handlers.get_group_coverage({ group: 'we', metric: 'lines' });
         const n = getSecondaryApps().length - 2;
-        expect([...res.appsWithoutData].sort()).toEqual(['CommonUI', 'CoreUI']);
+        expect([...res.appsWithoutData].sort()).toEqual(['ExampleCommon', 'ExampleCore']);
         expect(res.appsCounted).toBe(n);
         expect(res.items[0]).toMatchObject({ covered: 5 * n, total: 10 * n, pct: 50, appsCounted: n });
     });
@@ -233,13 +235,25 @@ describe('get_group_coverage', () => {
 });
 
 describe('run_unit_tests branch sanitising', () => {
-    it.each([['core ui'], ['we common'], ['CoreUI'], ['  '], ['Common'], ['launchpadui'], ['a..b'], ['x~1'], ['a:b'], ['foo.lock'], ['dir/']])(
+    it.each([
+        ['examplecore'],
+        ['examplecommon'],
+        ['examplelaunchpad'],
+        ['ExampleCore'],
+        ['  '],
+        ['example-launchpad-ui'],
+        ['a..b'],
+        ['x~1'],
+        ['a:b'],
+        ['foo.lock'],
+        ['dir/']
+    ])(
         'treats %p as no branch',
         async (branch) => {
             const { deps, handlers } = make();
             deps.electronAPI.selectFolder.mockResolvedValue('D:\base');
-            const res = await handlers.run_unit_tests({ app: 'CommonUI', branch }, {});
-            const commonUIApp = getSecondaryApps().find((a) => a.name === 'CommonUI');
+            const res = await handlers.run_unit_tests({ app: 'ExampleCommon', branch }, {});
+            const commonUIApp = getSecondaryApps().find((a) => a.name === 'ExampleCommon');
             expect(res.branch).toBe(resolveAppDefaultBranch(commonUIApp));
         }
     );
@@ -249,7 +263,7 @@ describe('run_unit_tests branch sanitising', () => {
         async (branch, expected) => {
             const { deps, handlers } = make();
             deps.electronAPI.selectFolder.mockResolvedValue('D:\base');
-            const res = await handlers.run_unit_tests({ app: 'CommonUI', branch }, {});
+            const res = await handlers.run_unit_tests({ app: 'ExampleCommon', branch }, {});
             expect(res.branch).toBe(expected);
         }
     );
@@ -300,85 +314,85 @@ describe('run tools', () => {
     });
 
     it('summary uses the most recent run overall', async () => {
-        const h = withRuns([doneRun('CoreUI'), doneRun('CommonUI')]);
+        const h = withRuns([doneRun('ExampleCore'), doneRun('ExampleCommon')]);
         const r = await h.get_run_summary({});
-        expect(r).toMatchObject({ app: 'CoreUI', passed: 17, failed: 3, total: 20, lines: 75, statements: 80, branches: 33.3, functions: 90 });
+        expect(r).toMatchObject({ app: 'ExampleCore', passed: 17, failed: 3, total: 20, lines: 75, statements: 80, branches: 33.3, functions: 90 });
     });
 
     it('summary selects the run for the named app', async () => {
-        const h = withRuns([doneRun('CoreUI'), doneRun('CommonUI', { tests: { total: 2, passed: 2, failed: 0 } })]);
-        const r = await h.get_run_summary({ app: 'CommonUI' });
-        expect(r).toMatchObject({ app: 'CommonUI', total: 2, failed: 0 });
+        const h = withRuns([doneRun('ExampleCore'), doneRun('ExampleCommon', { tests: { total: 2, passed: 2, failed: 0 } })]);
+        const r = await h.get_run_summary({ app: 'ExampleCommon' });
+        expect(r).toMatchObject({ app: 'ExampleCommon', total: 2, failed: 0 });
     });
 
     it('says so when the named app has no run', async () => {
-        const h = withRuns([doneRun('CoreUI')]);
-        await expect(h.get_run_summary({ app: 'CommonUI' })).rejects.toThrow(
-            'No test run is open for CommonUI. Ask me to run the unit tests for CommonUI first.'
+        const h = withRuns([doneRun('ExampleCore')]);
+        await expect(h.get_run_summary({ app: 'ExampleCommon' })).rejects.toThrow(
+            'No test run is open for ExampleCommon. Ask me to run the unit tests for ExampleCommon first.'
         );
     });
 
     it('failures lists failing tests with reasons', async () => {
         const failures = [{ reason: 'Expected 1, received 2', count: 3, tests: ['Foo renders', 'Bar loads'] }];
-        const h = withRuns([doneRun('CoreUI', { failures })]);
+        const h = withRuns([doneRun('ExampleCore', { failures })]);
         const r = await h.get_run_failures({});
-        expect(r.app).toBe('CoreUI');
+        expect(r.app).toBe('ExampleCore');
         expect(r.failed).toBe(3);
         expect(r.summary).toContain('Foo renders; Bar loads');
         expect(r.summary).toContain('Expected 1, received 2');
     });
 
     it('failures says so when nothing failed or details are missing', async () => {
-        const ok = withRuns([doneRun('CoreUI', { tests: { total: 2, passed: 2, failed: 0 } })]);
+        const ok = withRuns([doneRun('ExampleCore', { tests: { total: 2, passed: 2, failed: 0 } })]);
         expect((await ok.get_run_failures({})).summary).toBe('No tests failed.');
-        const none = withRuns([doneRun('CoreUI')]);
+        const none = withRuns([doneRun('ExampleCore')]);
         expect((await none.get_run_failures({})).summary).toMatch(/no failure details were captured/);
     });
 
     it('says the run is still running', async () => {
-        const h = withRuns([doneRun('CoreUI', { status: 'running', tests: null, coverage: null, files: [] })]);
+        const h = withRuns([doneRun('ExampleCore', { status: 'running', tests: null, coverage: null, files: [] })]);
         await expect(h.get_run_summary({})).rejects.toThrow(/still running/);
         await expect(h.get_run_gaps({})).rejects.toThrow(/still running/);
     });
 
     it('reports a failed run with the administrator hint', async () => {
-        const h = withRuns([doneRun('CoreUI', { status: 'error', error: 'clone failed' })]);
+        const h = withRuns([doneRun('ExampleCore', { status: 'error', error: 'clone failed' })]);
         await expect(h.get_run_summary({})).rejects.toThrow(/clone failed.*ask your administrator \(admin@example\.com\)/);
     });
 
     it('path coverage sums matching files case-insensitively', async () => {
-        const h = withRuns([doneRun('CoreUI')]);
+        const h = withRuns([doneRun('ExampleCore')]);
         const r = await h.get_run_path_coverage({ path: 'BOOKING' });
         expect(r.fileCount).toBe(2);
         expect(r.items).toEqual([
-            { app: 'CoreUI', path: 'BOOKING', metric: 'lines', covered: 10, total: 20, pct: 50, fileCount: 2 },
-            { app: 'CoreUI', path: 'BOOKING', metric: 'statements', covered: 11, total: 20, pct: 55, fileCount: 2 },
-            { app: 'CoreUI', path: 'BOOKING', metric: 'branches', covered: 1, total: 4, pct: 25, fileCount: 2 }
+            { app: 'ExampleCore', path: 'BOOKING', metric: 'lines', covered: 10, total: 20, pct: 50, fileCount: 2 },
+            { app: 'ExampleCore', path: 'BOOKING', metric: 'statements', covered: 11, total: 20, pct: 55, fileCount: 2 },
+            { app: 'ExampleCore', path: 'BOOKING', metric: 'branches', covered: 1, total: 4, pct: 25, fileCount: 2 }
         ]);
     });
 
     it('path coverage accepts backslash terms', async () => {
-        const h = withRuns([doneRun('CoreUI')]);
+        const h = withRuns([doneRun('ExampleCore')]);
         const r = await h.get_run_path_coverage({ path: 'src\\booking' });
         expect(r.fileCount).toBe(2);
     });
 
     it('path coverage rejects a term that matches nothing', async () => {
-        const h = withRuns([doneRun('CoreUI')]);
+        const h = withRuns([doneRun('ExampleCore')]);
         await expect(h.get_run_path_coverage({ path: 'payments' })).rejects.toThrow(
             'No files in this run match "payments". For anything more complex, ask your administrator (admin@example.com).'
         );
     });
 
     it('path coverage honours app selection', async () => {
-        const h = withRuns([doneRun('CoreUI'), doneRun('CommonUI', { files: [file('src/booking/X.js', [1, 1], [1, 1], [0, 0])] })]);
-        const r = await h.get_run_path_coverage({ path: 'booking', app: 'CommonUI' });
+        const h = withRuns([doneRun('ExampleCore'), doneRun('ExampleCommon', { files: [file('src/booking/X.js', [1, 1], [1, 1], [0, 0])] })]);
+        const r = await h.get_run_path_coverage({ path: 'booking', app: 'ExampleCommon' });
         expect(r.fileCount).toBe(1);
-        expect(r.items[0].app).toBe('CommonUI');
+        expect(r.items[0].app).toBe('ExampleCommon');
     });
 
     it('gaps lists missing, zero and lowest files', async () => {
-        const h = withRuns([doneRun('CoreUI')]);
+        const h = withRuns([doneRun('ExampleCore')]);
         const r = await h.get_run_gaps({});
         expect(r.noCoverage).toEqual(['src/Missing.js']);
         expect(r.zeroCoverage).toEqual(['src/Zero.js']);
@@ -390,7 +404,7 @@ describe('run tools', () => {
 
     it('gaps caps the lowest list at 10 and can filter by path', async () => {
         const many = Array.from({ length: 14 }, (_, i) => file(`src/m/f${i}.js`, [i + 1, 20], [1, 1], [0, 0]));
-        const h = withRuns([doneRun('CoreUI', { files: many })]);
+        const h = withRuns([doneRun('ExampleCore', { files: many })]);
         expect((await h.get_run_gaps({})).lowest).toHaveLength(10);
         const r = await h.get_run_gaps({ path: 'f13' });
         expect(r.fileCount).toBe(1);
@@ -399,7 +413,7 @@ describe('run tools', () => {
     });
 
     it('gaps reports a clean run', async () => {
-        const h = withRuns([doneRun('CoreUI', { files: [file('src/a.js', [5, 10], [5, 10], [0, 0])] })]);
+        const h = withRuns([doneRun('ExampleCore', { files: [file('src/a.js', [5, 10], [5, 10], [0, 0])] })]);
         const r = await h.get_run_gaps({});
         expect(r.summary).toContain('Every file has coverage data.');
         expect(r.summary).toContain('No file is at 0% line coverage.');

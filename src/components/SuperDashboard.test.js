@@ -26,10 +26,10 @@ describe('SuperDashboard', () => {
     const mockFetchRemoteCoverage = jest.fn().mockResolvedValue({ success: false });
     const primaryApps = getPrimaryApps();
     const secondaryApps = getSecondaryApps();
-    const launchpad = primaryApps.find((a) => a.name === 'LaunchpadUI');
-    const youTravel = primaryApps.find((a) => a.name === 'YouTravelUI');
-    const youOperate = primaryApps.find((a) => a.name === 'YouOperateUI');
-    const core = secondaryApps.find((a) => a.name === 'CoreUI');
+    const launchpad = primaryApps.find((a) => a.name === 'ExampleLaunchpad');
+    const youTravel = primaryApps.find((a) => a.name === 'ExampleTravel');
+    const youOperate = primaryApps.find((a) => a.name === 'ExampleOperate');
+    const core = secondaryApps.find((a) => a.name === 'ExampleCore');
 
     beforeEach(() => {
         mockFetchRemoteCoverage.mockReset();

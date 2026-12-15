@@ -50,30 +50,30 @@ describe('appsCatalog', () => {
         const standard = getJunctionStandardLinkNames();
         const core = getJunctionCoreLinkNames();
 
-        expect(byName.YouOperateUI).toEqual(standard);
-        expect(byName.YouBookUI).toEqual(standard);
-        expect(byName.YouApplyUI).toEqual(standard);
-        expect(byName.CoreUI).toEqual(core);
-        expect(byName['WeCertNEMT-UI']).toEqual(standard);
-        expect(byName.CertUI).toEqual(standard);
-        expect(byName.BatchSchedulingAgentUI).toEqual(standard);
-        expect(byName.DriverCom).toEqual(standard);
+        expect(byName.ExampleOperate).toEqual(standard);
+        expect(byName.ExampleBook).toEqual(standard);
+        expect(byName.ExampleApply).toEqual(standard);
+        expect(byName.ExampleCore).toEqual(core);
+        expect(byName['ExampleCertStack']).toEqual(standard);
+        expect(byName.ExampleCert).toEqual(standard);
+        expect(byName.ExampleBatch).toEqual(standard);
+        expect(byName.ExampleDriver).toEqual(standard);
 
-        expect(byName.LaunchpadUI).toEqual([]);
-        expect(byName.WeTrackUI).toEqual([]);
-        expect(byName.CommonUI).toEqual([]);
-        expect(byName.FrameworkUI).toEqual([]);
+        expect(byName.ExampleLaunchpad).toEqual([]);
+        expect(byName.ExampleTrack).toEqual([]);
+        expect(byName.ExampleCommon).toEqual([]);
+        expect(byName.ExampleFramework).toEqual([]);
     });
 
-    test('DriverCom declares nested sourceRoot', () => {
-        const driverCom = secondaryApps().find((a) => a.name === 'DriverCom');
+    test('ExampleDriver declares nested sourceRoot', () => {
+        const driverCom = secondaryApps().find((a) => a.name === 'ExampleDriver');
         expect(driverCom).toBeDefined();
         expect(normalizeAppSourceRoot(driverCom.sourceRoot)).toBe('source/UI/src');
     });
 
     test('only scoped travel/drive apps opt into Jest source-root scoping', () => {
-        const youTravel = primaryApps().find((a) => a.name === 'YouTravelUI');
-        const youDrive = primaryApps().find((a) => a.name === 'YouDriveUI');
+        const youTravel = primaryApps().find((a) => a.name === 'ExampleTravel');
+        const youDrive = primaryApps().find((a) => a.name === 'ExampleDrive');
         expect(youTravel.scopeJestToSourceRoot).toBe(true);
         expect(youDrive.scopeJestToSourceRoot).toBe(true);
     });
@@ -85,8 +85,8 @@ describe('appsCatalog', () => {
     });
 
     test('resolveRemoteCoverageBranches prefers catalog default then fallbacks', () => {
-        const youTravel = primaryApps().find((a) => a.name === 'YouTravelUI');
-        const launchpad = primaryApps().find((a) => a.name === 'LaunchpadUI');
+        const youTravel = primaryApps().find((a) => a.name === 'ExampleTravel');
+        const launchpad = primaryApps().find((a) => a.name === 'ExampleLaunchpad');
         expect(resolveRemoteCoverageBranches(youTravel)).toEqual(['develop', 'main']);
         expect(resolveRemoteCoverageBranches(launchpad)).toEqual(['main', 'develop']);
     });

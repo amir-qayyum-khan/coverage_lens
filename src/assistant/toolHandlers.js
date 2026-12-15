@@ -1,4 +1,4 @@
-const { repoFolderKeyFromUrl, resolveAppDefaultBranch } = require('../data/appsCatalog');
+const { repoFolderKeyFromUrl, resolveAppDefaultBranch } = require('../utils/catalogUtils');
 
 const { sumLoadedCoverage } = require('../services/remoteCoverage');
 
@@ -7,7 +7,6 @@ const { appAliases } = require('./hostConfig');
 const { askAdministrator } = require('./assistantSettings');
 
 const METRICS = ['lines', 'statements', 'branches'];
-const COMPLEX = `For anything more complex, ${askAdministrator()}.`;
 const NO_RUN = 'No test run is open. Ask me to run the unit tests for an app first.';
 const normPath = (p) => String(p || '').replace(/\\/g, '/').toLowerCase();
 
@@ -35,7 +34,18 @@ function knownAppWords(apps) {
  * @param {object} deps
  * @returns {Record<string, Function>}
  */
-function createToolHandlers({ electronAPI, youApps, weApps, knownClonePaths, fetchAppCoverage, sumLoadedTestCounts, listRuns }) {
+function createToolHandlers({
+    electronAPI,
+    youApps,
+    weApps,
+    knownClonePaths,
+    fetchAppCoverage,
+    sumLoadedTestCounts,
+    listRuns,
+    adminEmail = '',
+    defaultBranchFallback = 'main'
+}) {
+    const COMPLEX = `For anything more complex, ${askAdministrator(adminEmail)}.`;
     const allApps = [...youApps, ...weApps];
     const appWords = knownAppWords(allApps);
     const findApp = (name) => {
@@ -55,7 +65,7 @@ function createToolHandlers({ electronAPI, youApps, weApps, knownClonePaths, fet
         if (!folder) throw new Error('No folder selected');
         let requested = typeof branch === 'string' ? branch.trim() : '';
         if (requested && (isInvalidGitRef(requested) || appWords.has(requested.toLowerCase()))) requested = '';
-        const resolvedBranch = requested || resolveAppDefaultBranch(catalogApp);
+        const resolvedBranch = requested || resolveAppDefaultBranch(catalogApp, defaultBranchFallback);
         await electronAPI.openDetachedWindow(catalogApp, resolvedBranch, folder);
         return { app, folder, branch: resolvedBranch };
     }

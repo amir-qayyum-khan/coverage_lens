@@ -47,7 +47,7 @@ export const getTheme = (colPrimary) => palette_light(colPrimary);
 `;
 
 /**
- * Write minimal stubs for gitignored Trapeze config files so Jest suites can load.
+ * Write minimal stubs for gitignored local config files so Jest suites can load.
  * Only creates files that are missing; never overwrites a real generated config.
  *
  * @param {string} projectRoot - Jest package / clone root

@@ -2,17 +2,21 @@ const { buildHostConfig } = require('./hostConfig');
 const { getPrimaryApps, getSecondaryApps } = require('../data/appsCatalog');
 
 describe('buildHostConfig', () => {
-    const cfg = buildHostConfig({ youApps: getPrimaryApps(), weApps: getSecondaryApps() });
+    const cfg = buildHostConfig({
+        youApps: getPrimaryApps(),
+        weApps: getSecondaryApps(),
+        adminEmail: 'admin@example.com'
+    });
 
-    it('lists every catalog app as an entity', () => {
+    it('lists every catalog app as an entity with repo-derived aliases', () => {
         expect(Object.keys(cfg.entities.app)).toHaveLength(getPrimaryApps().length + getSecondaryApps().length);
-        expect(cfg.entities.app.CommonUI).toEqual(expect.arrayContaining(['we common', 'common', 'commonui']));
-        expect(cfg.entities.app.CoreUI).toEqual(expect.arrayContaining(['wecore', 'we core', 'core']));
-        expect(cfg.entities.app.LaunchpadUI).toContain('launchpadui');
-        expect(cfg.entities.app.LaunchpadUI).toEqual(
-            expect.arrayContaining(['launch pad', 'pad', 'youlaunchpad', 'example-launchpad-ui'])
+        expect(cfg.entities.app.ExampleCommon).toEqual(
+            expect.arrayContaining(['examplecommon', 'example-common-ui'])
         );
-        expect(cfg.entities.app.CoreUI).toEqual(expect.arrayContaining(['wecoreui', 'example-core-ui']));
+        expect(cfg.entities.app.ExampleCore).toEqual(expect.arrayContaining(['examplecore', 'example-core-ui']));
+        expect(cfg.entities.app.ExampleLaunchpad).toEqual(
+            expect.arrayContaining(['examplelaunchpad', 'example-launchpad-ui'])
+        );
         expect(cfg.entities.group).toEqual({
             primary: ['primary apps', 'primary group', 'applications'],
             secondary: ['secondary apps', 'secondary group', 'libraries']

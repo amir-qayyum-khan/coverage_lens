@@ -23,7 +23,7 @@ const JEST_SOURCE_SCOPE_BY_REPO_FOLDER = buildJestSourceScopeByRepoFolder();
 
 /**
  * Absolute Jest coverage/test scope when the catalog opts this clone into source-root scoping.
- * Looked up from clone folder name (not jestRoot) so CoreUI `source/` is not treated as YouDrive.
+ * Looked up from clone folder name (not jestRoot) so ExampleCore `source/` is not treated as YouDrive.
  * @param {string} clonePath
  * @returns {string|null}
  */
@@ -162,7 +162,7 @@ function runGitCommand(args, cwd, timeout = 120000, options = {}) {
 async function cloneAndTest(repoUrl, targetDir, onProgress, credentials, branch, progressKey, options = {}) {
     const repoName = path.basename(repoUrl, '.git');
     const clonePath = path.join(targetDir, repoName);
-    // Dashboard keys status by app.name; URL basename (e.g. TrapezeDRTCoreUI) would never match "CoreUI".
+    // Dashboard keys status by app.name; URL basename would not match catalog display names.
     const progressRepoName = progressKey || repoName;
 
     const sendProgress = (stage, message, percent) => {
@@ -289,7 +289,7 @@ async function cloneAndTest(repoUrl, targetDir, onProgress, credentials, branch,
 
         sendProgress('checkout', `Checked out and updated ${activeBranch}`, 55);
 
-        // Step 5: Trapeze UI — junctions to we-common, we-framework (and we-track for CoreUI)
+        // Step 5: workspace UI — catalog junctions (lib-common, lib-framework, lib-track for core apps)
         const { setupWorkspaceUIJunctions } = require('./workspaceJunctionSetup');
         const junctionResult = await setupWorkspaceUIJunctions(clonePath, {
             credentials,
@@ -379,7 +379,7 @@ async function cloneAndTest(repoUrl, targetDir, onProgress, credentials, branch,
 }
 
 /**
- * Prefer Node 18 from nvm4w on Windows (Trapeze Jest suites target Node 18; Node 22 can crash workers before coverage flush).
+ * Prefer Node 18 from nvm4w on Windows (some Jest suites target Node 18; Node 22 can crash workers before coverage flush).
  * @returns {string}
  */
 function resolveNodeExecutable() {
@@ -539,7 +539,7 @@ async function runTests(clonePath, sendProgress, branch) {
     ensureGitignoredConfigStubs(jestRoot);
 
     // YouDrive/YouTravel only: union allowlist with sourceRoot globs. Other apps keep their Jest collectCoverageFrom.
-    // Skip require when jest.config.full-coverage.js is used (CoreUI): we never rename jest.config.js
+    // Skip require when jest.config.full-coverage.js is used (ExampleCore): we never rename jest.config.js
     // to .original, and the temp wrapper that consumes this list is not written.
     const flaggedScopePath = resolveFlaggedJestScopePath(clonePath);
     const flaggedScopeRel = flaggedScopePath ? relativeToProject(jestRoot, flaggedScopePath) : '';

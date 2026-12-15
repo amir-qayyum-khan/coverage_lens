@@ -33,7 +33,7 @@ function toolStatusText(tool, params) {
     }
 }
 
-function registerHandlers(assistant, knownClonePaths, launchedRuns, youApps, weApps) {
+function registerHandlers(assistant, knownClonePaths, launchedRuns, youApps, weApps, catalogMeta) {
     const handlers = createToolHandlers({
         electronAPI: window.electronAPI,
         youApps,
@@ -41,7 +41,9 @@ function registerHandlers(assistant, knownClonePaths, launchedRuns, youApps, weA
         knownClonePaths,
         fetchAppCoverage,
         sumLoadedTestCounts,
-        listRuns: () => window.electronAPI.listRuns()
+        listRuns: () => window.electronAPI.listRuns(),
+        adminEmail: catalogMeta?.adminEmail || '',
+        defaultBranchFallback: catalogMeta?.defaultBranchFallback || 'main'
     });
     Object.entries(handlers).forEach(([name, fn]) => {
         if (name !== 'run_unit_tests') return assistant.registerTool(name, fn);
@@ -55,7 +57,13 @@ function registerHandlers(assistant, knownClonePaths, launchedRuns, youApps, weA
 }
 
 function AssistantTab({ knownClonePaths = [] }) {
-    const { primaryApps, secondaryApps, loading: catalogLoading } = useAppsCatalog();
+    const {
+        primaryApps,
+        secondaryApps,
+        loading: catalogLoading,
+        assistantAdminEmail,
+        defaultBranchFallback
+    } = useAppsCatalog();
     // phase: 'starting' | 'down' | 'loading' | 'modelError' | 'ready'
     const [phase, setPhase] = useState('starting');
     const [serverError, setServerError] = useState('');
@@ -88,7 +96,11 @@ function AssistantTab({ knownClonePaths = [] }) {
             if (!assistantRef.current && s.url) {
                 const assistant = createAssistant({
                     serverUrl: s.url,
-                    config: buildHostConfig({ youApps: primaryApps, weApps: secondaryApps })
+                    config: buildHostConfig({
+                        youApps: primaryApps,
+                        weApps: secondaryApps,
+                        adminEmail: assistantAdminEmail
+                    })
                 });
                 assistantRef.current = assistant;
                 registerHandlers(
@@ -96,13 +108,14 @@ function AssistantTab({ knownClonePaths = [] }) {
                     clonePathsRef.current,
                     launchedRunsRef.current,
                     primaryApps,
-                    secondaryApps
+                    secondaryApps,
+                    { adminEmail: assistantAdminEmail, defaultBranchFallback }
                 );
             }
             if (s.ready) setPhase('ready');
             else setPhase(s.error ? 'modelError' : 'loading');
         },
-        [catalogLoading, primaryApps, secondaryApps]
+        [catalogLoading, primaryApps, secondaryApps, assistantAdminEmail, defaultBranchFallback]
     );
 
     const ensure = useCallback(async () => {

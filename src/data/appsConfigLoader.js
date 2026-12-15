@@ -1,5 +1,17 @@
-const fs = require('fs');
 const path = require('path');
+
+/**
+ * Lazy Node fs (main process / tests only). No top-level require so webpack renderer never pulls fs.
+ * @returns {typeof import('fs')|null}
+ */
+function getFs() {
+    try {
+        // eslint-disable-next-line global-require
+        return require('fs');
+    } catch {
+        return null;
+    }
+}
 
 /** @typedef {{ name: string, url: string, defaultBranch?: string, junctions?: string[], sourceRoot?: string, scopeJestToSourceRoot?: boolean }} CatalogApp */
 /** @typedef {{ id: string, label: string, apps: CatalogApp[] }} CatalogGroup */
@@ -191,9 +203,10 @@ function normalizeAppsConfig(raw) {
  * @returns {{ loaded: boolean, error: string|null, configPath: string }}
  */
 function loadAppsConfigFromDisk(configPath) {
+    const fs = getFs();
     const resolved = resolveAppsConfigPath(configPath);
     try {
-        if (!fs.existsSync(resolved)) {
+        if (!fs || !fs.existsSync(resolved)) {
             state = {
                 ...EMPTY_CONFIG,
                 loaded: true,
@@ -202,7 +215,7 @@ function loadAppsConfigFromDisk(configPath) {
             };
             return { loaded: true, error: state.error, configPath: resolved };
         }
-        const text = fs.readFileSync(resolved, 'utf8');
+        const text = fs.readFileSync(resolved, 'utf8'); // fs verified above
         const parsed = JSON.parse(text);
         const normalized = normalizeAppsConfig(parsed);
         state = {
@@ -270,8 +283,22 @@ function getCatalogSnapshot() {
     };
 }
 
+/**
+ * Load config from the first existing candidate path (packaged + dev).
+ * @param {string[]} candidates
+ * @returns {{ loaded: boolean, error: string|null, configPath: string }}
+ */
+function loadAppsConfigFromCandidates(candidates) {
+    const fs = getFs();
+    const exists = (p) => Boolean(fs && fs.existsSync(p));
+    const { resolveExistingAppsConfigPath } = require('./appsConfigPaths');
+    const { configPath, found } = resolveExistingAppsConfigPath(candidates, exists);
+    return loadAppsConfigFromDisk(found ? configPath : configPath || candidates[0]);
+}
+
 module.exports = {
     resolveAppsConfigPath,
+    loadAppsConfigFromCandidates,
     loadAppsConfigFromDisk,
     setAppsConfigForTests,
     resetAppsConfigForTests,

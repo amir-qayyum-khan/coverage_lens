@@ -49,7 +49,7 @@ Internal repository URLs are **not** shipped in git. Copy the example file and e
 cp apps.config.example.json apps.config.json
 ```
 
-`apps.config.json` is listed in `.gitignore`. The app loads it from the project root at startup.
+`apps.config.json` is gitignored at the **repository root** only (`/apps.config.json`). At runtime the main process searches userData, the executable directory, packaged resources, then the project root (development). See `BUILD_GUIDE.md`.
 
 ### `apps.config.json` format
 
@@ -77,7 +77,7 @@ npm run build && npm start
 npm run test:jest
 ```
 
-Jest uses `test/fixtures/apps.config.json` automatically (via `src/setupTests.js`).
+Jest loads `test/fixtures/apps.fixture.json` automatically (via `src/setupTests.js` / `src/jestCatalogSetup.js`).
 
 ## Package / portable build
 

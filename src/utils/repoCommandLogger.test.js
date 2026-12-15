@@ -79,8 +79,8 @@ describe('repoCommandLogger', () => {
     });
 
     test('beginRepoLogSession writes session header', () => {
-        beginRepoLogSession('CoreUI', { operation: 'cloneAndTest', branch: 'develop' });
-        const content = fs.readFileSync(getRepoLogFilePath('CoreUI'), 'utf8');
+        beginRepoLogSession('ExampleCore', { operation: 'cloneAndTest', branch: 'develop' });
+        const content = fs.readFileSync(getRepoLogFilePath('ExampleCore'), 'utf8');
         expect(content).toContain('SESSION START');
         expect(content).toContain('cloneAndTest');
     });

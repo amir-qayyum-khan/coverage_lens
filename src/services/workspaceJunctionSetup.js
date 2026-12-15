@@ -96,7 +96,7 @@ function getJunctionSpecsForProfile(profile) {
 }
 
 /**
- * Return the three sibling repo definitions for Trapeze Core UI junction setup.
+ * Return sibling repo definitions for catalog "core" junction profile.
  * @returns {{ linkName: string, repoName: string, targetSubPath: string[] }[]}
  */
 function getWorkspaceSiblingRepos() {
@@ -189,9 +189,9 @@ function buildAuthenticatedRepoUrl(repoUrl, credentials) {
 }
 
 /**
- * Derive sibling repo clone URL from Trapeze UI origin or fallback SSH pattern.
+ * Derive sibling repo clone URL from the UI clone origin or fallback SSH pattern.
  * @param {string} originUrl - git remote origin URL
- * @param {string} siblingRepoName - e.g. TrapezeDRTCommonUI
+ * @param {string} siblingRepoName - catalog junction spec repoName
  * @returns {string}
  */
 function deriveSiblingRepoUrl(originUrl, siblingRepoName) {
@@ -201,7 +201,7 @@ function deriveSiblingRepoUrl(originUrl, siblingRepoName) {
 
     const trimmed = originUrl.trim();
 
-    // SSH: host:org/TrapezeDRTYouBookUI.git -> host:org/Sibling.git
+    // SSH: host:org/parent-ui-repo.git -> host:org/Sibling.git
     const sshMatch = trimmed.match(/^([^:]+:[^/]+\/)([^/]+?)(\.git)?$/i);
     if (sshMatch) {
         return `${sshMatch[1]}${siblingRepoName}.git`;
@@ -247,7 +247,7 @@ async function readOriginUrl(clonePath, runGitCommand) {
 }
 
 /**
- * True when this clone should receive Trapeze UI junction links.
+ * True when this clone should receive workspace junction links.
  * @param {string} clonePath
  * @param {string|null} [repoUrl]
  * @returns {boolean}
@@ -257,12 +257,12 @@ function isWorkspaceUIClone(clonePath, repoUrl = null) {
 }
 
 /**
- * True when this clone is Trapeze Core UI (junctions include we-track).
+ * True when this clone uses the catalog core junction profile (includes lib-track).
  * @param {string} clonePath
  * @param {string|null} [repoUrl]
  * @returns {boolean}
  */
-function isWorkspaceCoreUIClone(clonePath, repoUrl = null) {
+function isWorkspaceCatalogCoreClone(clonePath, repoUrl = null) {
     const links = getConfiguredJunctionLinkNames(clonePath, repoUrl);
     const coreExtra = getJunctionCoreLinkNames().filter((n) => !getJunctionStandardLinkNames().includes(n));
     const coreMarker = coreExtra[0];
@@ -270,8 +270,8 @@ function isWorkspaceCoreUIClone(clonePath, repoUrl = null) {
 }
 
 /**
- * Resolve app source dir under a Trapeze UI clone.
- * Prefers catalog sourceRoot (e.g. DriverCom source/UI/src, YouDrive `components`), then source/src, source/UI/src, or src.
+ * Resolve app source dir under a workspace UI clone.
+ * Prefers catalog sourceRoot (e.g. nested source/UI/src or `components`), then source/src, source/UI/src, or src.
  * @param {string} clonePath
  * @returns {string|null}
  */
@@ -396,7 +396,7 @@ function createJunction(linkPath, targetPath) {
 
 /**
  * Build ordered branch candidates for a sibling repo (deduplicated).
- * @param {string} uiBranch - Active Trapeze UI branch
+ * @param {string} uiBranch - Active UI clone branch
  * @param {string} repoName - Sibling repo folder name
  * @returns {string[]}
  */
@@ -577,10 +577,10 @@ function removeJunction(linkPath) {
 }
 
 /**
- * Set up Trapeze UI junctions under source/src or src (catalog-driven link names).
+ * Set up workspace UI junctions under source/src or src (catalog-driven link names).
  * Clones missing sibling repos beside the UI clone when needed.
  *
- * @param {string} clonePath - Trapeze UI repository root
+ * @param {string} clonePath - UI repository root
  * @param {object} options
  * @param {{ username?: string, token?: string }|null} [options.credentials]
  * @param {string} [options.branch='develop'] - Branch for sibling repos
@@ -648,7 +648,7 @@ async function setupWorkspaceUIJunctions(clonePath, options = {}) {
         return {
             success: false,
             skipped: false,
-            message: 'source/src, source/UI/src, or src not found under Trapeze UI clone',
+            message: 'source/src, source/UI/src, or src not found under UI clone',
             profile,
             links,
             warnings,
@@ -813,7 +813,7 @@ async function setupWorkspaceUIJunctions(clonePath, options = {}) {
 }
 
 /** @deprecated Use setupWorkspaceUIJunctions */
-const setupWorkspaceCoreUIJunctions = setupWorkspaceUIJunctions;
+const setupWorkspaceCatalogCoreJunctions = setupWorkspaceUIJunctions;
 
 module.exports = {
     JUNCTION_PROFILE_CORE,
@@ -836,12 +836,12 @@ module.exports = {
     resolveSiblingBranchCandidates,
     readSiblingRepoGitState,
     isWorkspaceUIClone,
-    isWorkspaceCoreUIClone,
+    isWorkspaceCatalogCoreClone,
     resolveWorkspaceSrcDir,
     junctionPointsToTarget,
     createJunction,
     removeJunction,
     ensureSiblingRepo,
     setupWorkspaceUIJunctions,
-    setupWorkspaceCoreUIJunctions
+    setupWorkspaceCatalogCoreJunctions
 };

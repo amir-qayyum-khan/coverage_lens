@@ -11,7 +11,7 @@ function normalizeRelativeKey(p) {
 }
 
 /**
- * Collapse CoreUI-style `source/src/...` and CRA-style `src/...` to a common key.
+ * Collapse ExampleCore-style `source/src/...` and CRA-style `src/...` to a common key.
  * @param {string} p
  * @returns {string}
  */

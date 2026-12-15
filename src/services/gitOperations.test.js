@@ -373,7 +373,7 @@ describe('gitOperations', () => {
 
 
     describe('mapCoverageSummaryFiles', () => {
-        test('maps relative jest keys to clone-relative paths for CoreUI layout', () => {
+        test('maps relative jest keys to clone-relative paths for ExampleCore layout', () => {
             const clonePath = tmpDir;
             const jestRoot = path.join(tmpDir, 'source');
             fs.mkdirSync(jestRoot, { recursive: true });
@@ -453,7 +453,7 @@ describe('gitOperations', () => {
                     (p) => progressEvents.push(p),
                     null,
                     'develop',
-                    'CoreUI'
+                    'ExampleCore'
                 );
 
                 expect(beginRepoLogSession).toHaveBeenCalled();
@@ -516,7 +516,7 @@ describe('gitOperations', () => {
                     (p) => progressEvents.push(p),
                     null,
                     'develop',
-                    'YouBookUI'
+                    'ExampleBook'
                 );
 
                 expect(setupWorkspaceUIJunctions).toHaveBeenCalled();

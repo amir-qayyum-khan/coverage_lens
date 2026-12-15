@@ -18,13 +18,13 @@ const {
     resolveSiblingBranch,
     resolveSiblingBranchCandidates,
     isWorkspaceUIClone,
-    isWorkspaceCoreUIClone,
+    isWorkspaceCatalogCoreClone,
     resolveWorkspaceSrcDir,
     junctionPointsToTarget,
     createJunction,
     removeJunction,
     setupWorkspaceUIJunctions,
-    setupWorkspaceCoreUIJunctions
+    setupWorkspaceCatalogCoreJunctions
 } = require('./workspaceJunctionSetup');
 
 describe('workspaceJunctionSetup', () => {
@@ -42,7 +42,7 @@ describe('workspaceJunctionSetup', () => {
         }
     });
 
-    test('getWorkspaceSiblingRepos returns three official CoreUI links', () => {
+    test('getWorkspaceSiblingRepos returns three official ExampleCore links', () => {
         const repos = getWorkspaceSiblingRepos();
         expect(repos).toHaveLength(3);
         expect(repos.map((r) => r.linkName)).toEqual(['lib-common', 'lib-framework', 'lib-track']);
@@ -88,7 +88,7 @@ describe('workspaceJunctionSetup', () => {
     });
 
     describe('resolveSiblingBranch', () => {
-        test('CommonUI follows UI branch developV2', () => {
+        test('ExampleCommon follows UI branch developV2', () => {
             expect(resolveSiblingBranch('developV2', 'ExampleCommonUI')).toBe('developV2');
         });
 
@@ -141,7 +141,7 @@ describe('workspaceJunctionSetup', () => {
     });
 
     describe('getWorkspaceJunctionProfile', () => {
-        test('returns core for CoreUI folder name', () => {
+        test('returns core for ExampleCore folder name', () => {
             const clonePath = path.join(tmpDir, 'example-core-ui');
             fs.mkdirSync(clonePath, { recursive: true });
             expect(getWorkspaceJunctionProfile(clonePath)).toBe(JUNCTION_PROFILE_CORE);
@@ -179,24 +179,24 @@ describe('workspaceJunctionSetup', () => {
         });
     });
 
-    describe('isWorkspaceUIClone / isWorkspaceCoreUIClone', () => {
+    describe('isWorkspaceUIClone / isWorkspaceCatalogCoreClone', () => {
         test('isWorkspaceUIClone true for catalog and heuristic clones', () => {
             const corePath = path.join(tmpDir, 'example-core-ui');
             fs.mkdirSync(corePath, { recursive: true });
             expect(isWorkspaceUIClone(corePath)).toBe(true);
-            expect(isWorkspaceCoreUIClone(corePath)).toBe(true);
+            expect(isWorkspaceCatalogCoreClone(corePath)).toBe(true);
 
             const bookPath = path.join(tmpDir, 'example-book-ui');
             fs.mkdirSync(bookPath, { recursive: true });
             expect(isWorkspaceUIClone(bookPath)).toBe(true);
-            expect(isWorkspaceCoreUIClone(bookPath)).toBe(false);
+            expect(isWorkspaceCatalogCoreClone(bookPath)).toBe(false);
         });
 
         test('returns false for unrelated repos', () => {
             const clonePath = path.join(tmpDir, 'OtherApp');
             fs.mkdirSync(clonePath, { recursive: true });
             expect(isWorkspaceUIClone(clonePath)).toBe(false);
-            expect(isWorkspaceCoreUIClone(clonePath)).toBe(false);
+            expect(isWorkspaceCatalogCoreClone(clonePath)).toBe(false);
         });
     });
 
@@ -217,7 +217,7 @@ describe('workspaceJunctionSetup', () => {
             expect(resolveWorkspaceSrcDir(clonePath)).toBe(rootSrc);
         });
 
-        test('uses catalog sourceRoot for DriverCom (source/UI/src)', () => {
+        test('uses catalog sourceRoot for ExampleDriver (source/UI/src)', () => {
             const clonePath = path.join(tmpDir, 'example-driver-ui');
             const uiSrc = path.join(clonePath, 'source', 'UI', 'src');
             const backend = path.join(clonePath, 'source', 'Backend');
@@ -226,14 +226,14 @@ describe('workspaceJunctionSetup', () => {
             expect(resolveWorkspaceSrcDir(clonePath)).toBe(uiSrc);
         });
 
-        test('uses catalog sourceRoot components for YouTravelUI flat layout', () => {
+        test('uses catalog sourceRoot components for ExampleTravel flat layout', () => {
             const clonePath = path.join(tmpDir, 'example-travel-ui');
             const components = path.join(clonePath, 'components');
             fs.mkdirSync(components, { recursive: true });
             expect(resolveWorkspaceSrcDir(clonePath)).toBe(path.resolve(components));
         });
 
-        test('uses catalog sourceRoot components for YouDriveUI flat layout', () => {
+        test('uses catalog sourceRoot components for ExampleDrive flat layout', () => {
             const clonePath = path.join(tmpDir, 'example-drive-ui');
             const components = path.join(clonePath, 'components');
             fs.mkdirSync(components, { recursive: true });
@@ -309,7 +309,7 @@ describe('workspaceJunctionSetup', () => {
             expect(result.message).toMatch(/no junctions configured/i);
         });
 
-        test('creates three junctions for CoreUI when sibling targets exist', async () => {
+        test('creates three junctions for ExampleCore when sibling targets exist', async () => {
             if (process.platform !== 'win32') {
                 return;
             }
@@ -474,10 +474,10 @@ describe('workspaceJunctionSetup', () => {
             expect(fs.existsSync(path.join(clonePath, 'src', 'lib-track'))).toBe(false);
         });
 
-        test('setupWorkspaceCoreUIJunctions is an alias', async () => {
+        test('setupWorkspaceCatalogCoreJunctions is an alias', async () => {
             const clonePath = path.join(tmpDir, 'OtherRepo');
             fs.mkdirSync(clonePath, { recursive: true });
-            expect(setupWorkspaceCoreUIJunctions).toBe(setupWorkspaceUIJunctions);
+            expect(setupWorkspaceCatalogCoreJunctions).toBe(setupWorkspaceUIJunctions);
         });
 
         test('warns and continues when sibling clone fails', async () => {

@@ -1,4 +1,4 @@
-const catalogFixture = require('../../test/fixtures/apps.config.json');
+const catalogFixture = require('../../test/fixtures/apps.fixture.json');
 
 /**
  * Jest mock payload for window.electronAPI.getAppsCatalog().

@@ -1,7 +1,7 @@
 const { formatRunSummary } = require('./runSummary');
 
 const base = {
-    app: 'LaunchpadUI',
+    app: 'ExampleLaunchpad',
     branch: 'developV2',
     status: 'done',
     tests: { total: 537, passed: 536, failed: 1 },
@@ -18,7 +18,7 @@ const base = {
 describe('formatRunSummary', () => {
     it('summarizes tests, coverage, failures and missing coverage', () => {
         const s = formatRunSummary(base);
-        expect(s).toContain('LaunchpadUI (developV2)');
+        expect(s).toContain('ExampleLaunchpad (developV2)');
         expect(s).toContain('536 of 537 tests passed (1 failed)');
         expect(s).toContain('lines 78.2%');
         expect(s).toContain('Failing: Foo renders: Expected 1, received 2');
@@ -32,8 +32,8 @@ describe('formatRunSummary', () => {
     });
 
     it('reports an errored run', () => {
-        expect(formatRunSummary({ app: 'CoreUI', branch: '', status: 'error', error: 'clone failed' })).toBe(
-            'The test run for CoreUI failed: clone failed.'
+        expect(formatRunSummary({ app: 'ExampleCore', branch: '', status: 'error', error: 'clone failed' })).toBe(
+            'The test run for ExampleCore failed: clone failed.'
         );
     });
 });

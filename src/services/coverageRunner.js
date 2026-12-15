@@ -540,7 +540,7 @@ async function ensureNodeModules(projectRoot) {
 }
 
 /**
- * Resolve Trapeze UI clone root from a Jest package root (e.g. …/TrapezeDRTCoreUI/source).
+ * Resolve workspace UI clone root from a Jest package root (e.g. nested `source/` package layouts).
  * @param {string} projectRoot
  * @returns {string}
  */

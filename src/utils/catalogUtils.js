@@ -4,6 +4,19 @@
  * @param {string} [fallback='main']
  * @returns {string}
  */
+/**
+ * Folder name produced by git clone (basename of repo URL without .git)
+ * @param {string} repoUrl
+ * @returns {string}
+ */
+function repoFolderKeyFromUrl(repoUrl) {
+    const trimmed = String(repoUrl || '')
+        .replace(/\.git$/i, '')
+        .replace(/\/$/, '');
+    const parts = trimmed.split('/').filter(Boolean);
+    return parts.length ? parts[parts.length - 1] : '';
+}
+
 function resolveAppDefaultBranch(app, fallback = 'main') {
     const branch = typeof app?.defaultBranch === 'string' ? app.defaultBranch.trim() : '';
     return branch || fallback;
@@ -36,6 +49,7 @@ function resolveRemoteCoverageBranches(app, defaultFallback, remoteFallbacks) {
 }
 
 module.exports = {
+    repoFolderKeyFromUrl,
     resolveAppDefaultBranch,
     flattenCatalogApps,
     resolveRemoteCoverageBranches
