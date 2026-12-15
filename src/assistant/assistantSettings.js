@@ -1,18 +1,21 @@
+const { getAppsConfig } = require('../data/appsConfigLoader');
+
 /**
- * Assistant settings. Change adminEmail here to point users at a different administrator;
- * it is shown wherever the assistant says "ask your administrator".
+ * Administrator contact from apps.config.json (assistant.adminEmail).
+ * @returns {string}
  */
-const ASSISTANT_SETTINGS = {
-    adminEmail: 'amir.khan@voyagerr.com'
-};
+function getAssistantAdminEmail() {
+    return getAppsConfig().assistant.adminEmail || '';
+}
 
 /**
  * "ask your administrator (email)" fragment, or just "ask your administrator" when no email is set.
  * @param {string} [email]
  * @returns {string}
  */
-function askAdministrator(email = ASSISTANT_SETTINGS.adminEmail) {
-    return email ? `ask your administrator (${email})` : 'ask your administrator';
+function askAdministrator(email) {
+    const resolved = email !== undefined ? email : getAssistantAdminEmail();
+    return resolved ? `ask your administrator (${resolved})` : 'ask your administrator';
 }
 
-module.exports = { ASSISTANT_SETTINGS, askAdministrator };
+module.exports = { getAssistantAdminEmail, askAdministrator };

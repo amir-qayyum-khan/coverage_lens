@@ -1,9 +1,9 @@
-const { askAdministrator, ASSISTANT_SETTINGS } = require('./assistantSettings');
+const { askAdministrator, getAssistantAdminEmail } = require('./assistantSettings');
 
 describe('askAdministrator', () => {
     it('includes the configured admin email', () => {
-        expect(ASSISTANT_SETTINGS.adminEmail).toBe('amir.khan@voyagerr.com');
-        expect(askAdministrator()).toBe('ask your administrator (amir.khan@voyagerr.com)');
+        expect(getAssistantAdminEmail()).toBe('admin@example.com');
+        expect(askAdministrator()).toBe('ask your administrator (admin@example.com)');
     });
     it('accepts another email and omits it when empty', () => {
         expect(askAdministrator('it@example.com')).toBe('ask your administrator (it@example.com)');

@@ -15,7 +15,7 @@ describe('superDashboardKnownClones', () => {
     let tmpDir;
 
     beforeEach(() => {
-        tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'voyagerr-known-clones-'));
+        tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'coverage-lens-known-clones-'));
     });
 
     afterEach(() => {
@@ -66,10 +66,10 @@ describe('superDashboardKnownClones', () => {
 
     test('readKnownClonePathsWithLegacyImport copies Roaming/Electron file when app userData is empty', () => {
         const roaming = path.join(tmpDir, 'Roaming');
-        const appUserData = path.join(roaming, 'voyagerr-lens');
+        const appUserData = path.join(roaming, 'code-coverage-lens');
         const electronDir = path.join(roaming, 'Electron');
         fs.mkdirSync(electronDir, { recursive: true });
-        const repo = path.join(tmpDir, 'cloned', 'TrapezeDRTCoreUI');
+        const repo = path.join(tmpDir, 'cloned', 'example-core-ui');
         fs.mkdirSync(repo, { recursive: true });
         fs.writeFileSync(
             path.join(electronDir, FILE_NAME),

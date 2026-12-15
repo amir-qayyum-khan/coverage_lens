@@ -38,17 +38,17 @@ describe('repoCommandLogger', () => {
 
     test('creates new log file on first write', () => {
         logRepoCommand({
-            repoName: 'TrapezeDRTCoreUI',
+            repoName: 'example-core-ui',
             commandType: 'git',
             command: 'git fetch origin',
-            cwd: 'D:/unittest/TrapezeDRTCoreUI',
+            cwd: 'D:/unittest/example-core-ui',
             success: true,
             exitCode: 0,
             stdout: 'ok',
             stderr: ''
         });
 
-        const logPath = getRepoLogFilePath('TrapezeDRTCoreUI');
+        const logPath = getRepoLogFilePath('example-core-ui');
         expect(fs.existsSync(logPath)).toBe(true);
         const content = fs.readFileSync(logPath, 'utf8');
         expect(content).toContain('git fetch origin');

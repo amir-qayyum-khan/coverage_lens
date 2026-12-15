@@ -69,7 +69,7 @@ describe('sourceRoot', () => {
 
     describe('findSourceRootUnder / flat YouDrive layout', () => {
         test('uses catalog sourceRoot components when clone has no src', () => {
-            const clonePath = path.join(tmpDir, 'TrapezeDRTYouDriveUI');
+            const clonePath = path.join(tmpDir, 'example-drive-ui');
             const components = path.join(clonePath, 'components');
             fs.mkdirSync(components, { recursive: true });
             expect(findSourceRootUnder(clonePath)).toBe(path.resolve(components));
@@ -78,7 +78,7 @@ describe('sourceRoot', () => {
         });
 
         test('uses catalog sourceRoot components for YouTravelUI', () => {
-            const clonePath = path.join(tmpDir, 'TrapezeDRTYouTravelUI');
+            const clonePath = path.join(tmpDir, 'example-travel-ui');
             const components = path.join(clonePath, 'components');
             fs.mkdirSync(components, { recursive: true });
             expect(findSourceRootUnder(clonePath)).toBe(path.resolve(components));

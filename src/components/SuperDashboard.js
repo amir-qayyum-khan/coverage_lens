@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
-import { YOU_APPS, WE_APPS } from '../data/appsCatalog';
+import { useAppsCatalog } from '../hooks/useAppsCatalog';
 import { getSavedGitCredentials, fetchAppCoverage, sumLoadedTestCounts, toTestCount } from '../services/remoteCoverage';
 
 /**
@@ -13,6 +13,29 @@ function SuperDashboard({
     onAddRepoFolder,
     busy = false
 }) {
+    const {
+        primaryApps,
+        secondaryApps,
+        primaryLabel,
+        secondaryLabel,
+        catalogWarning,
+        loading: catalogLoading,
+        defaultBranchFallback,
+        remoteCoverageBranchFallbacks,
+        gitHostSettingsUrl
+    } = useAppsCatalog();
+    const catalogOpts = useMemo(
+        () => ({
+            defaultBranchFallback,
+            remoteCoverageBranchFallbacks: remoteCoverageBranchFallbacks || ['main', 'develop']
+        }),
+        [defaultBranchFallback, remoteCoverageBranchFallbacks]
+    );
+    const allApps = useMemo(
+        () => [...primaryApps, ...secondaryApps],
+        [primaryApps, secondaryApps]
+    );
+
     // rowStatus: 'loading' | 'loaded' | 'no-data' | 'error'
     const [rowStatus, setRowStatus] = useState({});
     const [remoteMetrics, setRemoteMetrics] = useState({});
@@ -40,7 +63,7 @@ function SuperDashboard({
     };
 
     const fetchAllCoverage = useCallback(async () => {
-        const allApps = [...YOU_APPS, ...WE_APPS];
+        if (!allApps.length) return;
         const id = ++fetchIdRef.current;
 
         // Reset all rows to loading
@@ -53,7 +76,7 @@ function SuperDashboard({
         await Promise.allSettled(
             allApps.map(async (app) => {
                 try {
-                    const metrics = await fetchAppCoverage(app);
+                    const metrics = await fetchAppCoverage(app, catalogOpts);
                     if (id !== fetchIdRef.current) return; // stale
 
                     if (metrics) {
@@ -76,11 +99,13 @@ function SuperDashboard({
             setIsFetching(false);
             setLastFetchAt(new Date().toLocaleTimeString());
         }
-    }, []);
+    }, [allApps, catalogOpts]);
 
     useEffect(() => {
-        fetchAllCoverage();
-    }, [fetchAllCoverage]);
+        if (!catalogLoading) {
+            fetchAllCoverage();
+        }
+    }, [fetchAllCoverage, catalogLoading]);
 
     const formatPct = (pct) => {
         if (pct == null) return '—';
@@ -260,14 +285,14 @@ function SuperDashboard({
 
     const hasNoToken = !getSavedGitCredentials()?.token;
     const loadedCount = Object.values(rowStatus).filter(s => s === 'loaded').length;
-    const totalCount = YOU_APPS.length + WE_APPS.length;
+    const totalCount = allApps.length;
     const youTestTotals = useMemo(
-        () => sumLoadedTestCounts(YOU_APPS, rowStatus, remoteMetrics),
-        [rowStatus, remoteMetrics]
+        () => sumLoadedTestCounts(primaryApps, rowStatus, remoteMetrics),
+        [primaryApps, rowStatus, remoteMetrics]
     );
     const weTestTotals = useMemo(
-        () => sumLoadedTestCounts(WE_APPS, rowStatus, remoteMetrics),
-        [rowStatus, remoteMetrics]
+        () => sumLoadedTestCounts(secondaryApps, rowStatus, remoteMetrics),
+        [secondaryApps, rowStatus, remoteMetrics]
     );
     const grandTestTotals = useMemo(() => ({
         passedTests: youTestTotals.passedTests + weTestTotals.passedTests,
@@ -317,7 +342,7 @@ function SuperDashboard({
                             Don't have a token?{' '}
                             <button
                                 className="sd-link-btn"
-                                onClick={() => window.electronAPI.openExternal('https://git.we-support.se/user/settings/applications')}
+                                onClick={() => gitHostSettingsUrl && window.electronAPI.openExternal(gitHostSettingsUrl)}
                             >
                                 Create one in Gitea ↗
                             </button>
@@ -374,15 +399,21 @@ function SuperDashboard({
                     </div>
                 )}
                 <p className="settings-desc" style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '8px', maxWidth: '720px' }}>
-                    Coverage data is fetched from each app's catalog default branch
-                    (usually <code>developV2</code>; YouTravelUI / YouDriveUI use <code>develop</code>),
-                    then falls back to the other common branch.
-                    Results stream in as each project responds.
+                    Coverage data is fetched from each app's catalog default branch, then common fallback
+                    branches from <code>apps.config.json</code>. Results stream in as each project responds.
                 </p>
             </header>
 
-            {renderTable('You Apps', YOU_APPS, 'You Apps total', youTestTotals)}
-            {renderTable('We Apps', WE_APPS, 'We Apps total', weTestTotals)}
+            {catalogWarning && (
+                <div className="catalog-warning" role="status" style={{ marginBottom: '1rem' }}>
+                    {catalogWarning}
+                </div>
+            )}
+
+            {!catalogLoading && primaryApps.length > 0 &&
+                renderTable(primaryLabel, primaryApps, `${primaryLabel} total`, youTestTotals)}
+            {!catalogLoading && secondaryApps.length > 0 &&
+                renderTable(secondaryLabel, secondaryApps, `${secondaryLabel} total`, weTestTotals)}
         </div>
     );
 }

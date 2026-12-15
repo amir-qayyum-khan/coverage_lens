@@ -8,8 +8,7 @@ const CUSTOM_APP_ALIASES = {
 };
 
 /**
- * Names derived from the git repo, e.g. ".../TrapezeDRTPortalsLaunchpadUI.git" gives
- * "trapezedrtportalslaunchpadui", "portalslaunchpadui", "launchpadui" and "launchpad".
+ * Names derived from the git repo basename (lowercase, optional UI suffix trimmed).
  * @param {string} [url]
  * @returns {string[]}
  */
@@ -23,9 +22,6 @@ function repoAliases(url) {
         if (lower.endsWith('ui') && lower.length > 4) out.add(lower.slice(0, -2));
     };
     add(repo);
-    const noPrefix = repo.replace(/^TrapezeDRT/i, '');
-    add(noPrefix);
-    add(noPrefix.replace(/^Portals/i, ''));
     return [...out];
 }
 
@@ -51,15 +47,15 @@ function buildHostConfig({ youApps, weApps }) {
     }
     return {
         assistant: {
-            name: 'Voyagerr Assistant',
+            name: 'Code Coverage Lens Assistant',
             scope_message:
-                `I can run unit tests and answer coverage questions for You/We apps and for test runs you have open. For complex questions, please ${askAdministrator()}.`
+                `I can run unit tests and answer coverage questions for apps in your catalog and for test runs you have open. For complex questions, please ${askAdministrator()}.`
         },
         entities: {
             app,
             group: {
-                you: ['you apps', 'you group'],
-                we: ['we apps', 'we group']
+                primary: ['primary apps', 'primary group', 'applications'],
+                secondary: ['secondary apps', 'secondary group', 'libraries']
             }
         },
         tools: [

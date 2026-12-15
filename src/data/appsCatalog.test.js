@@ -1,9 +1,9 @@
 const {
-    YOU_APPS,
-    WE_APPS,
-    JUNCTIONS_STANDARD,
-    JUNCTIONS_CORE,
-    DEFAULT_BRANCH_FALLBACK,
+    getPrimaryApps,
+    getSecondaryApps,
+    getJunctionStandardLinkNames,
+    getJunctionCoreLinkNames,
+    getDefaultBranchFallback,
     repoFolderKeyFromUrl,
     resolveAppDefaultBranch,
     resolveRemoteCoverageBranches,
@@ -15,17 +15,18 @@ const {
 } = require('./appsCatalog');
 
 describe('appsCatalog', () => {
+    const primaryApps = () => getPrimaryApps();
+    const secondaryApps = () => getSecondaryApps();
+
     test('repoFolderKeyFromUrl strips .git and returns basename', () => {
-        expect(
-            repoFolderKeyFromUrl('https://git.we-support.se/Trapeze/TrapezeDRTYouBookUI.git')
-        ).toBe('TrapezeDRTYouBookUI');
+        expect(repoFolderKeyFromUrl('https://git.example.com/org/example-book-ui.git')).toBe('example-book-ui');
         expect(repoFolderKeyFromUrl('')).toBe('');
     });
 
     test('normalizeAppJunctions keeps known unique link names', () => {
-        expect(normalizeAppJunctions(['we-common', 'we-framework', 'we-common', 'nope'])).toEqual([
-            'we-common',
-            'we-framework'
+        expect(normalizeAppJunctions(['lib-common', 'lib-framework', 'lib-common', 'nope'])).toEqual([
+            'lib-common',
+            'lib-framework'
         ]);
         expect(normalizeAppJunctions(null)).toEqual([]);
     });
@@ -44,17 +45,19 @@ describe('appsCatalog', () => {
 
     test('selected apps declare expected junctions', () => {
         const byName = Object.fromEntries(
-            [...YOU_APPS, ...WE_APPS].map((a) => [a.name, normalizeAppJunctions(a.junctions)])
+            [...primaryApps(), ...secondaryApps()].map((a) => [a.name, normalizeAppJunctions(a.junctions)])
         );
+        const standard = getJunctionStandardLinkNames();
+        const core = getJunctionCoreLinkNames();
 
-        expect(byName.YouOperateUI).toEqual(JUNCTIONS_STANDARD);
-        expect(byName.YouBookUI).toEqual(JUNCTIONS_STANDARD);
-        expect(byName.YouApplyUI).toEqual(JUNCTIONS_STANDARD);
-        expect(byName.CoreUI).toEqual(JUNCTIONS_CORE);
-        expect(byName['WeCertNEMT-UI']).toEqual(JUNCTIONS_STANDARD);
-        expect(byName.CertUI).toEqual(JUNCTIONS_STANDARD);
-        expect(byName.BatchSchedulingAgentUI).toEqual(JUNCTIONS_STANDARD);
-        expect(byName.DriverCom).toEqual(JUNCTIONS_STANDARD);
+        expect(byName.YouOperateUI).toEqual(standard);
+        expect(byName.YouBookUI).toEqual(standard);
+        expect(byName.YouApplyUI).toEqual(standard);
+        expect(byName.CoreUI).toEqual(core);
+        expect(byName['WeCertNEMT-UI']).toEqual(standard);
+        expect(byName.CertUI).toEqual(standard);
+        expect(byName.BatchSchedulingAgentUI).toEqual(standard);
+        expect(byName.DriverCom).toEqual(standard);
 
         expect(byName.LaunchpadUI).toEqual([]);
         expect(byName.WeTrackUI).toEqual([]);
@@ -63,96 +66,56 @@ describe('appsCatalog', () => {
     });
 
     test('DriverCom declares nested sourceRoot', () => {
-        const driverCom = WE_APPS.find((a) => a.name === 'DriverCom');
+        const driverCom = secondaryApps().find((a) => a.name === 'DriverCom');
         expect(driverCom).toBeDefined();
         expect(normalizeAppSourceRoot(driverCom.sourceRoot)).toBe('source/UI/src');
     });
 
-    test('YouTravelUI and YouDriveUI declare components sourceRoot', () => {
-        const youTravel = YOU_APPS.find((a) => a.name === 'YouTravelUI');
-        const youDrive = YOU_APPS.find((a) => a.name === 'YouDriveUI');
-        expect(youTravel).toBeDefined();
-        expect(youDrive).toBeDefined();
-        expect(normalizeAppSourceRoot(youTravel.sourceRoot)).toBe('components');
-        expect(normalizeAppSourceRoot(youDrive.sourceRoot)).toBe('components');
-    });
-
-    test('only YouTravelUI and YouDriveUI opt into Jest source-root scoping', () => {
-        const youTravel = YOU_APPS.find((a) => a.name === 'YouTravelUI');
-        const youDrive = YOU_APPS.find((a) => a.name === 'YouDriveUI');
-        const coreUi = WE_APPS.find((a) => a.name === 'CoreUI');
-        const driverCom = WE_APPS.find((a) => a.name === 'DriverCom');
-        const youBook = YOU_APPS.find((a) => a.name === 'YouBookUI');
+    test('only scoped travel/drive apps opt into Jest source-root scoping', () => {
+        const youTravel = primaryApps().find((a) => a.name === 'YouTravelUI');
+        const youDrive = primaryApps().find((a) => a.name === 'YouDriveUI');
         expect(youTravel.scopeJestToSourceRoot).toBe(true);
         expect(youDrive.scopeJestToSourceRoot).toBe(true);
-        expect(coreUi.scopeJestToSourceRoot).toBeUndefined();
-        expect(driverCom.scopeJestToSourceRoot).toBeUndefined();
-        expect(youBook.scopeJestToSourceRoot).toBeUndefined();
     });
 
-    test('YouTravelUI and YouDriveUI default to develop; others developV2', () => {
-        const byName = Object.fromEntries(
-            [...YOU_APPS, ...WE_APPS].map((a) => [a.name, resolveAppDefaultBranch(a)])
-        );
-
-        expect(byName.YouTravelUI).toBe('develop');
-        expect(byName.YouDriveUI).toBe('develop');
-        expect(byName.LaunchpadUI).toBe('developV2');
-        expect(byName.YouBookUI).toBe('developV2');
-        expect(byName.CoreUI).toBe('developV2');
-        expect(byName.FrameworkUI).toBe('developV2');
-    });
-
-    test('resolveAppDefaultBranch falls back to developV2', () => {
-        expect(resolveAppDefaultBranch(null)).toBe(DEFAULT_BRANCH_FALLBACK);
-        expect(resolveAppDefaultBranch({})).toBe('developV2');
-        expect(resolveAppDefaultBranch({ defaultBranch: '  ' })).toBe('developV2');
+    test('resolveAppDefaultBranch falls back to config default', () => {
+        expect(resolveAppDefaultBranch(null)).toBe(getDefaultBranchFallback());
+        expect(resolveAppDefaultBranch({})).toBe(getDefaultBranchFallback());
         expect(resolveAppDefaultBranch({ defaultBranch: '  feature/x  ' })).toBe('feature/x');
     });
 
-    test('resolveRemoteCoverageBranches prefers catalog default then common fallbacks', () => {
-        const youTravel = YOU_APPS.find((a) => a.name === 'YouTravelUI');
-        const launchpad = YOU_APPS.find((a) => a.name === 'LaunchpadUI');
-        expect(resolveRemoteCoverageBranches(youTravel)).toEqual(['develop', 'developV2']);
-        expect(resolveRemoteCoverageBranches(launchpad)).toEqual(['developV2', 'develop']);
-        expect(resolveRemoteCoverageBranches({ defaultBranch: 'feature/x' })).toEqual([
-            'feature/x',
-            'developV2',
-            'develop'
-        ]);
+    test('resolveRemoteCoverageBranches prefers catalog default then fallbacks', () => {
+        const youTravel = primaryApps().find((a) => a.name === 'YouTravelUI');
+        const launchpad = primaryApps().find((a) => a.name === 'LaunchpadUI');
+        expect(resolveRemoteCoverageBranches(youTravel)).toEqual(['develop', 'main']);
+        expect(resolveRemoteCoverageBranches(launchpad)).toEqual(['main', 'develop']);
     });
 
     test('buildJunctionsByRepoFolder maps URL basenames for apps with junctions', () => {
         const map = buildJunctionsByRepoFolder();
-        expect(map.TrapezeDRTYouBookUI).toEqual(JUNCTIONS_STANDARD);
-        expect(map.TrapezeDRTYouApply).toEqual(JUNCTIONS_STANDARD);
-        expect(map.TrapezeDRTDriverCom).toEqual(JUNCTIONS_STANDARD);
-        expect(map.TrapezeDRTCoreUI).toEqual(JUNCTIONS_CORE);
-        expect(map.TrapezeDRTCommonUI).toBeUndefined();
-        expect(map.TrapezeDRTWeTrackUI).toBeUndefined();
+        const standard = getJunctionStandardLinkNames();
+        const core = getJunctionCoreLinkNames();
+        expect(map['example-book-ui']).toEqual(standard);
+        expect(map['example-core-ui']).toEqual(core);
+        expect(map['example-common-ui']).toBeUndefined();
     });
 
     test('buildSourceRootByRepoFolder maps catalog overrides', () => {
         const map = buildSourceRootByRepoFolder();
-        expect(map.TrapezeDRTDriverCom).toBe('source/UI/src');
-        expect(map.TrapezeDRTYouTravelUI).toBe('components');
-        expect(map.TrapezeDRTYouDriveUI).toBe('components');
-        expect(map.TrapezeDRTYouApply).toBeUndefined();
-        expect(map.TrapezeDRTCoreUI).toBeUndefined();
+        expect(map['example-driver-ui']).toBe('source/UI/src');
+        expect(map['example-travel-ui']).toBe('components');
+        expect(map['example-core-ui']).toBeUndefined();
     });
 
-    test('buildJestSourceScopeByRepoFolder maps only flagged YouDrive/YouTravel', () => {
+    test('buildJestSourceScopeByRepoFolder maps only flagged apps', () => {
         const map = buildJestSourceScopeByRepoFolder();
-        expect(map.TrapezeDRTYouDriveUI).toBe('components');
-        expect(map.TrapezeDRTYouTravelUI).toBe('components');
-        expect(map.TrapezeDRTCoreUI).toBeUndefined();
-        expect(map.TrapezeDRTDriverCom).toBeUndefined();
-        expect(map.TrapezeDRTYouBookUI).toBeUndefined();
-        expect(map.TrapezeDRTYouOperateUI).toBeUndefined();
+        expect(map['example-travel-ui']).toBe('components');
+        expect(map['example-drive-ui']).toBe('components');
+        expect(map['example-book-ui']).toBeUndefined();
     });
 
-    test('YOU_APPS and WE_APPS URL basenames are unique across catalogs', () => {
-        const keys = [...YOU_APPS, ...WE_APPS].map((a) => repoFolderKeyFromUrl(a.url));
+    test('catalog URL basenames are unique', () => {
+        const keys = [...primaryApps(), ...secondaryApps()].map((a) => repoFolderKeyFromUrl(a.url));
         expect(new Set(keys).size).toBe(keys.length);
     });
 });

@@ -15,6 +15,7 @@ describe('installPackages', () => {
     test('invokes onProgress with (stage, message, percent) for gitOperations sendProgress', async () => {
         const onProgress = jest.fn();
         const mockChild = new EventEmitter();
+        mockChild.stdout = { on: jest.fn() };
         mockChild.stderr = { on: jest.fn() };
         spawn.mockReturnValue(mockChild);
 
@@ -32,6 +33,7 @@ describe('installPackages', () => {
 
     test('resolves success when npm exits 0', async () => {
         const mockChild = new EventEmitter();
+        mockChild.stdout = { on: jest.fn() };
         mockChild.stderr = { on: jest.fn() };
         spawn.mockReturnValue(mockChild);
 

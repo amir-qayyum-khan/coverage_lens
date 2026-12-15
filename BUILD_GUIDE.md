@@ -1,37 +1,23 @@
-# Build Guide - Voyagerr Lens
+# Build Guide — Code Coverage Lens
 
-This guide explains how to package the Voyagerr Lens application into a standalone Windows executable.
+This guide explains how to package Code Coverage Lens into a standalone Windows executable.
 
 ## Prerequisites
-- Node.js and npm installed.
-- All dependencies installed (`npm install`).
 
-## Build Process
+1. Copy `apps.config.example.json` to `apps.config.json` and configure your catalog (optional for a generic demo build; required for dashboard features).
+2. Install dependencies: `npm install`
+3. Build the renderer: `npm run build`
 
-### 1. Build the Application
-To generate the standalone executable, run the following command in the project root:
+## Create portable EXE
 
 ```bash
 npm run dist
 ```
 
-This command will:
-1. Run `webpack` to bundle the React frontend into the `dist/` folder.
-2. Use `electron-builder` to package the application into a portable `.exe`.
+Find the portable executable under `dist_electron/` (name includes the version from `package.json`).
 
-### 2. Locate the Executable
-Once the build is complete, you can find the executable in the following directory:
+## Configuration notes
 
-`d:\work\samWe\code-analyzer\dist_electron\`
-
-The file will be named `Code Analyzer 1.0.0.exe` (or similar).
-
-## Distribution
-The generated `.exe` is **portable**. This means:
-- You can move it to any folder on your computer.
-- You can share it with others, and they can run it without installing Node.js or any other dependencies.
-- It does not require an installer.
-
-## Development Notes
-- If you make changes to the code, you must run `npm run build` or `npm run dist` again to see those changes in the executable.
-- For active development with hot-reloading (in the Electron window), use `npm start`.
+- `build.appId`: `com.amirqayyumkhan.codecoveragelens`
+- `build.productName`: `Code Coverage Lens`
+- For production use alongside clones, place `apps.config.json` next to the executable or document your deployment path (main process reads `apps.config.json` from the application directory in development; packaged deployments should copy the file alongside the app per your release process).

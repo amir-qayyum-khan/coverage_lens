@@ -544,7 +544,7 @@ async function ensureNodeModules(projectRoot) {
  * @param {string} projectRoot
  * @returns {string}
  */
-function resolveTrapezeCloneRoot(projectRoot) {
+function resolveWorkspaceCloneRoot(projectRoot) {
     if (path.basename(projectRoot) === 'source') {
         return path.dirname(projectRoot);
     }
@@ -597,16 +597,13 @@ async function runCoverage(folderPath, options = {}) {
     }
 
     let junctionSetup = null;
-    const cloneRoot = resolveTrapezeCloneRoot(projectRoot);
-    const {
-        isTrapezeUIClone,
-        setupTrapezeUIJunctions
-    } = require('./trapezeJunctionSetup');
+    const cloneRoot = resolveWorkspaceCloneRoot(projectRoot);
+    const { isWorkspaceUIClone, setupWorkspaceUIJunctions } = require('./workspaceJunctionSetup');
     const { runGitCommand } = require('./gitOperations');
 
-    if (process.platform === 'win32' && isTrapezeUIClone(cloneRoot)) {
+    if (process.platform === 'win32' && isWorkspaceUIClone(cloneRoot)) {
         const uiBranch = await readCloneBranch(cloneRoot, runGitCommand);
-        junctionSetup = await setupTrapezeUIJunctions(cloneRoot, {
+        junctionSetup = await setupWorkspaceUIJunctions(cloneRoot, {
             branch: uiBranch,
             runGitCommand,
             logRepoName: path.basename(cloneRoot)
@@ -651,7 +648,7 @@ async function runCoverage(folderPath, options = {}) {
         jestRoot: projectRoot,
         jestConfigPath: configPath,
         finalCoverageDir,
-        logRepoName: path.basename(resolveTrapezeCloneRoot(projectRoot)),
+        logRepoName: path.basename(resolveWorkspaceCloneRoot(projectRoot)),
         targetAnalysisPath,
         sourceFileCount: sourceFiles.length
     });

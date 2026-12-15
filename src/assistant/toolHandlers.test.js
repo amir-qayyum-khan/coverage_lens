@@ -1,11 +1,18 @@
 const { createToolHandlers } = require('./toolHandlers');
-const { YOU_APPS, WE_APPS, repoFolderKeyFromUrl, resolveAppDefaultBranch } = require('../data/appsCatalog');
+const {
+    getPrimaryApps,
+    getSecondaryApps,
+    repoFolderKeyFromUrl,
+    resolveAppDefaultBranch
+} = require('../data/appsCatalog');
 
-const commonUI = WE_APPS.find((a) => a.name === 'CommonUI');
-const commonPath = `D:\\repos\\${repoFolderKeyFromUrl(commonUI.url)}`;
+function commonPath() {
+    const commonUI = getSecondaryApps().find((a) => a.name === 'CommonUI');
+    return `D:\\repos\\${repoFolderKeyFromUrl(commonUI.url)}`;
+}
 const cov = (covered, total) => ({ covered, total, pct: (covered / total) * 100 });
 
-function make(paths = ['D:\\repos\\Other', commonPath]) {
+function make(paths = ['D:\\repos\\Other', commonPath()]) {
     const sum = jest.fn((apps, rowStatus, metrics) => {
         let p = 0;
         let f = 0;
@@ -20,8 +27,8 @@ function make(paths = ['D:\\repos\\Other', commonPath]) {
     });
     const deps = {
         electronAPI: { selectFolder: jest.fn(), openDetachedWindow: jest.fn().mockResolvedValue(undefined) },
-        youApps: YOU_APPS,
-        weApps: WE_APPS,
+        youApps: getPrimaryApps(),
+        weApps: getSecondaryApps(),
         knownClonePaths: paths,
         fetchAppCoverage: jest.fn(),
         sumLoadedTestCounts: sum
@@ -50,7 +57,8 @@ describe('run_unit_tests', () => {
             title: 'Select folder to clone CommonUI into',
             defaultPath: 'D:\\repos'
         });
-        expect(deps.electronAPI.openDetachedWindow).toHaveBeenCalledWith(commonUI, 'release/2.1', 'D:\\base');
+        const commonUIApp = getSecondaryApps().find((a) => a.name === 'CommonUI');
+        expect(deps.electronAPI.openDetachedWindow).toHaveBeenCalledWith(commonUIApp, 'release/2.1', 'D:\\base');
         expect(res).toEqual({ app: 'CommonUI', folder: 'D:\\base', branch: 'release/2.1' });
     });
 
@@ -66,13 +74,14 @@ describe('run_unit_tests', () => {
         const { deps, handlers } = make();
         deps.electronAPI.selectFolder.mockResolvedValue('D:\\base');
         const res = await handlers.run_unit_tests({ app: 'CommonUI', branch }, {});
-        const expected = resolveAppDefaultBranch(commonUI);
+        const commonUIApp = getSecondaryApps().find((a) => a.name === 'CommonUI');
+        const expected = resolveAppDefaultBranch(commonUIApp);
         expect(res.branch).toBe(expected);
-        expect(deps.electronAPI.openDetachedWindow).toHaveBeenCalledWith(commonUI, expected, 'D:\\base');
+        expect(deps.electronAPI.openDetachedWindow).toHaveBeenCalledWith(commonUIApp, expected, 'D:\\base');
     });
 
     it('matches the clone-path hint case-insensitively', async () => {
-        const { deps, handlers } = make(['D:\\repos\\Other', commonPath.toLowerCase()]);
+        const { deps, handlers } = make(['D:\\repos\\Other', commonPath().toLowerCase()]);
         deps.electronAPI.selectFolder.mockResolvedValue(null);
         await expect(handlers.run_unit_tests({ app: 'CommonUI' }, {})).rejects.toThrow();
         expect(deps.electronAPI.selectFolder.mock.calls[0][0].defaultPath).toBe('d:\\repos');
@@ -124,7 +133,7 @@ describe('get_test_totals', () => {
             return { tests: { passedTests: 9, failedTests: 1, totalTests: 10 } };
         });
         const res = await handlers.get_test_totals({ group: 'we' });
-        const n = WE_APPS.length;
+        const n = getSecondaryApps().length;
         expect(res.group).toBe('we');
         expect(res.appsCounted).toBe(n - 2);
         expect([...res.appsWithoutData].sort()).toEqual(['CommonUI', 'CoreUI']);
@@ -150,8 +159,8 @@ describe('get_test_totals', () => {
         deps.fetchAppCoverage.mockResolvedValue({ tests: { passedTests: 1, failedTests: 0, totalTests: 1 } });
         const res = await handlers.get_test_totals({});
         expect(res.group).toBe('all');
-        expect(res.appsCounted).toBe(YOU_APPS.length + WE_APPS.length);
-        expect(res.totalTests).toBe(YOU_APPS.length + WE_APPS.length);
+        expect(res.appsCounted).toBe(getPrimaryApps().length + getSecondaryApps().length);
+        expect(res.totalTests).toBe(getPrimaryApps().length + getSecondaryApps().length);
     });
 });
 
@@ -166,7 +175,7 @@ describe('get_group_coverage', () => {
             branches: { covered: 0, total: 0, pct: 0 }
         });
         const res = await handlers.get_group_coverage({ group: 'we', metric: 'all' });
-        const n = WE_APPS.length;
+        const n = getSecondaryApps().length;
         expect(res.appsCounted).toBe(n);
         expect(res.appsWithoutData).toEqual([]);
         expect(res.items).toEqual([
@@ -180,7 +189,7 @@ describe('get_group_coverage', () => {
         const { deps, handlers } = make();
         deps.fetchAppCoverage.mockResolvedValue(blk(1, 4));
         const res = await handlers.get_group_coverage({ group: 'you', metric: 'branches' });
-        const n = YOU_APPS.length;
+        const n = getPrimaryApps().length;
         expect(deps.fetchAppCoverage).toHaveBeenCalledTimes(n);
         expect(res.items).toEqual([{ group: 'you apps', metric: 'branches', covered: n, total: 4 * n, pct: 25, appsCounted: n }]);
     });
@@ -189,7 +198,7 @@ describe('get_group_coverage', () => {
         const { deps, handlers } = make();
         deps.fetchAppCoverage.mockResolvedValue(blk(1, 2));
         const res = await handlers.get_group_coverage({ metric: 'lines' });
-        const n = YOU_APPS.length + WE_APPS.length;
+        const n = getPrimaryApps().length + getSecondaryApps().length;
         expect(res.items[0]).toMatchObject({ group: 'all apps', covered: n, total: 2 * n, pct: 50 });
         expect(res.appsCounted).toBe(n);
     });
@@ -202,7 +211,7 @@ describe('get_group_coverage', () => {
             return blk(5, 10);
         });
         const res = await handlers.get_group_coverage({ group: 'we', metric: 'lines' });
-        const n = WE_APPS.length - 2;
+        const n = getSecondaryApps().length - 2;
         expect([...res.appsWithoutData].sort()).toEqual(['CommonUI', 'CoreUI']);
         expect(res.appsCounted).toBe(n);
         expect(res.items[0]).toMatchObject({ covered: 5 * n, total: 10 * n, pct: 50, appsCounted: n });
@@ -230,7 +239,8 @@ describe('run_unit_tests branch sanitising', () => {
             const { deps, handlers } = make();
             deps.electronAPI.selectFolder.mockResolvedValue('D:\base');
             const res = await handlers.run_unit_tests({ app: 'CommonUI', branch }, {});
-            expect(res.branch).toBe(resolveAppDefaultBranch(commonUI));
+            const commonUIApp = getSecondaryApps().find((a) => a.name === 'CommonUI');
+            expect(res.branch).toBe(resolveAppDefaultBranch(commonUIApp));
         }
     );
 
@@ -333,7 +343,7 @@ describe('run tools', () => {
 
     it('reports a failed run with the administrator hint', async () => {
         const h = withRuns([doneRun('CoreUI', { status: 'error', error: 'clone failed' })]);
-        await expect(h.get_run_summary({})).rejects.toThrow(/clone failed.*ask your administrator \(amir\.khan@voyagerr\.com\)/);
+        await expect(h.get_run_summary({})).rejects.toThrow(/clone failed.*ask your administrator \(admin@example\.com\)/);
     });
 
     it('path coverage sums matching files case-insensitively', async () => {
@@ -356,7 +366,7 @@ describe('run tools', () => {
     it('path coverage rejects a term that matches nothing', async () => {
         const h = withRuns([doneRun('CoreUI')]);
         await expect(h.get_run_path_coverage({ path: 'payments' })).rejects.toThrow(
-            'No files in this run match "payments". For anything more complex, ask your administrator (amir.khan@voyagerr.com).'
+            'No files in this run match "payments". For anything more complex, ask your administrator (admin@example.com).'
         );
     });
 

@@ -27,6 +27,9 @@ const {
 const { readAppPreferences, writeAppPreferences } = require('./src/services/appPreferences');
 const { listImmediateChildDirectories } = require('./src/services/superDashboardParentScan');
 const { createAssistantServerManager } = require('./src/services/assistantServer');
+const { loadAppsConfigFromDisk, getCatalogSnapshot } = require('./src/data/appsConfigLoader');
+
+loadAppsConfigFromDisk(path.join(__dirname, 'apps.config.json'));
 
 let mainWindow;
 let nodeInstallProgress = null;
@@ -85,7 +88,7 @@ function createWindow() {
             preload: path.join(__dirname, 'preload.js')
         },
         backgroundColor: '#0f0f1a',
-        title: 'Voyagerr Lens',
+        title: 'Code Coverage Lens',
         icon: path.join(__dirname, 'icon.png')
     });
 
@@ -119,6 +122,8 @@ app.on('activate', () => {
 });
 
 // IPC Handlers
+
+ipcMain.handle('apps:getCatalog', async () => getCatalogSnapshot());
 
 ipcMain.handle('fs:exists', async (_event, filePath) => {
     if (!filePath || typeof filePath !== 'string') return false;
@@ -515,7 +520,7 @@ ipcMain.handle('app:openDetachedWindow', async (event, { app: appData, branch, t
             preload: path.join(__dirname, 'preload.js')
         },
         backgroundColor: '#0f0f1a',
-        title: `Voyagerr Lens - ${appData.name}`
+        title: `Code Coverage Lens - ${appData.name}`
     });
 
     const runId = runStore.register({ app: appData.name, branch: branch || '' });

@@ -30,7 +30,7 @@ function normalizePaths(arr) {
 
 /**
  * If the app previously stored known clones under Roaming/Electron (legacy dev name), copy once into this app's userData.
- * @param {string} userDataPath - app.getPath('userData'), e.g. .../Roaming/voyagerr-lens
+ * @param {string} userDataPath - app.getPath('userData'), e.g. .../Roaming/code-coverage-lens
  * @returns {string[]}
  */
 function importLegacyKnownClonesIfEmpty(userDataPath) {

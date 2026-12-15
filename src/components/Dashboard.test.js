@@ -1,6 +1,7 @@
 import React from 'react';
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import Dashboard from './Dashboard';
+import { getMockAppsCatalogResponse } from '../testUtils/catalogMock';
 
 const mockElectronAPI = {
     checkNode: jest.fn(),
@@ -9,7 +10,9 @@ const mockElectronAPI = {
     onGitInstallProgress: jest.fn(() => () => {}),
     onAppProgress: jest.fn(() => () => {}),
     selectFolder: jest.fn(),
-    cloneAndTest: jest.fn()
+    cloneAndTest: jest.fn(),
+    getAppsCatalog: jest.fn().mockResolvedValue(getMockAppsCatalogResponse()),
+    openExternal: jest.fn()
 };
 
 beforeEach(() => {
@@ -33,10 +36,12 @@ describe('Dashboard', () => {
             expect(mockElectronAPI.checkNode).toHaveBeenCalled();
         });
 
-        expect(screen.getByLabelText('LaunchpadUI branch').value).toBe('developV2');
+        await waitFor(() => {
+            expect(screen.getByLabelText('LaunchpadUI branch').value).toBe('main');
+        });
         expect(screen.getByLabelText('YouTravelUI branch').value).toBe('develop');
         expect(screen.getByLabelText('YouDriveUI branch').value).toBe('develop');
-        expect(screen.getByLabelText('YouBookUI branch').value).toBe('developV2');
+        expect(screen.getByLabelText('YouBookUI branch').value).toBe('main');
     });
 
     test('typing in branch field does not unmount dashboard', async () => {

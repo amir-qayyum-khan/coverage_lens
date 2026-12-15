@@ -1,6 +1,6 @@
-# Voyagerr Lens
+# Code Coverage Lens
 
-A desktop application for analyzing JavaScript code metrics and test coverage using Jest.
+Desktop app (Electron + React) for JavaScript code metrics, Jest test execution, coverage reporting, and Excel export. Built as a portfolio-friendly codebase: repository catalogs and internal Git URLs live in a local config file that is not committed.
 
 ![Electron](https://img.shields.io/badge/Electron-25.0.0-47848F?logo=electron)
 ![React](https://img.shields.io/badge/React-16.13.1-61DAFB?logo=react)
@@ -8,185 +8,102 @@ A desktop application for analyzing JavaScript code metrics and test coverage us
 
 ## Features
 
-- 📊 **Code Analysis** - Analyze lines of code and statement counts
-- 🧪 **Test Coverage** - Run Jest tests and collect coverage metrics
-- 📁 **Folder Selection** - Choose any folder to analyze
-- 📈 **Visual Statistics** - View results in a modern, dark-themed UI
-- 📤 **Excel Export** - Export analysis results to Excel files
-- ⏱️ **Execution Timer** - See how long analysis takes
+- **Code analysis** — LOC and statement counts via Acorn AST parsing
+- **Jest coverage** — Run tests with coverage from the UI or dashboard flows
+- **Folder & repo workflows** — Analyze arbitrary folders; clone/test from a configurable app catalog
+- **Super Dashboard** — Parallel remote coverage fetch using Git credentials
+- **Excel export** — Export merged results from the File menu
+- **Optional AI assistant tab** — Local assistant integration when configured
 
----
+## Screenshots
 
-## Project Structure
+_Screenshots can be added here (main Report view, Dashboard, Super Dashboard)._
 
-```
-code-analyzer/
-├── main.js                    # Electron main process
-├── preload.js                 # Electron preload script (IPC bridge)
-├── package.json               # Project dependencies and scripts
-├── webpack.config.js          # Webpack configuration
-├── jest.config.js             # Jest test configuration
-├── babel.config.js            # Babel configuration
-│
-├── src/                       # Source code
-│   ├── index.js               # React entry point
-│   ├── index.html             # HTML template
-│   ├── index.css              # Global styles
-│   ├── App.js                 # Main React component
-│   ├── App.test.js            # App component tests
-│   │
-│   ├── components/            # React components
-│   │   ├── FolderBrowser.js   # Folder selection UI
-│   │   ├── Summary.js         # Statistics summary cards
-│   │   ├── ResultsGrid.js     # File results table
-│   │   ├── AnalysisLoader.js  # Loading animation
-│   │   └── *.test.js          # Component tests
-│   │
-│   ├── services/              # Backend services
-│   │   ├── codeAnalyzer.js    # Static code analysis (LOC, statements)
-│   │   ├── coverageRunner.js  # Jest coverage execution
-│   │   └── nodeInstaller.js   # Node.js installation helper
-│   │
-│   └── assets/                # Static assets (logo, images)
-│
-├── dist/                      # Webpack build output
-└── dist_electron/             # Electron Builder output (EXE files)
-```
+## Tech stack
 
----
+- **Electron** — Desktop shell and IPC
+- **React 16** — UI
+- **Webpack** — Renderer bundle
+- **Jest** — Unit tests for this project
+- **xlsx** — Excel export
 
-## How It Works
+## Prerequisites
 
-### 1. Folder Selection
-User selects a folder containing JavaScript files via the UI.
-
-### 2. Code Analysis
-The `codeAnalyzer.js` service:
-- Scans all `.js` files (excluding tests, i18n, etc.)
-- Uses [Acorn](https://github.com/acornjs/acorn) to parse AST
-- Counts lines of code and statements
-
-### 3. Coverage Collection
-The `coverageRunner.js` service:
-- Finds the nearest `package.json` (project root)
-- Runs Jest with `--coverage` and `--findRelatedTests`
-- Parses coverage JSON reports
-- Returns line/statement coverage percentages
-
-### 4. Results Display
-Results are merged and displayed in:
-- Summary cards (total lines, coverage %)
-- Detailed file-by-file table
-- Execution time banner
-
----
-
-## Getting Started
-
-### Prerequisites
-- Node.js 16.x or higher
+- Node.js 16+
 - npm
+- Git (for dashboard clone/test flows)
 
-### Installation
+## Installation
 
 ```bash
-# Clone the repository
-git clone https://github.com/amir-qayyum-khan/coverage_lese.git
-cd code-analyzer
-
-# Install dependencies
+git clone <your-fork-url>
+cd code-coverage-lens
 npm install
 ```
 
-### Development
+## Apps catalog configuration (required for Dashboard / Super Dashboard)
+
+Internal repository URLs are **not** shipped in git. Copy the example file and edit it locally:
 
 ```bash
-# Build and run in development mode
+cp apps.config.example.json apps.config.json
+```
+
+`apps.config.json` is listed in `.gitignore`. The app loads it from the project root at startup.
+
+### `apps.config.json` format
+
+- **`catalogGroups`** — Array of `{ id, label, apps[] }`. Each app: `{ name, url, defaultBranch?, junctions?, sourceRoot?, scopeJestToSourceRoot? }`.
+- **`junction`** — Windows junction setup: link names, sibling repo specs, SSH fallback base, branch rules.
+- **`integrations`** — `gitHostSettingsUrl`, optional `gitReporterName` / `gitReporterEmail` for automated git commits.
+- **`assistant`** — `adminEmail` shown when the assistant refers users to an administrator.
+- **`defaults`** — `defaultBranchFallback`, `remoteCoverageBranchFallbacks`.
+
+If the file is missing or invalid, the app still runs; Dashboard and Super Dashboard show an empty catalog and a short message explaining how to create `apps.config.json`.
+
+See `apps.config.example.json` for a fully commented structure with placeholder URLs (`https://git.example.com/org/...`).
+
+## Development
+
+```bash
 npm run dev
-
-# Or run build and start separately
-npm run build
-npm start
+# or
+npm run build && npm start
 ```
 
-### Running Tests
+## Tests (this repository)
 
 ```bash
-# Run all tests
-npm test
-
-# Run tests with coverage
-npm test -- --coverage
-
-# Watch mode
-npm run test:watch
+npm run test:jest
 ```
 
----
+Jest uses `test/fixtures/apps.config.json` automatically (via `src/setupTests.js`).
 
-## Creating an Executable (EXE)
-
-### Quick Build
+## Package / portable build
 
 ```bash
 npm run dist
 ```
 
-This will:
-1. Build the React app with Webpack
-2. Package with Electron Builder
-3. Output a portable `.exe` to `dist_electron/`
+Output: `dist_electron/` (portable Windows executable).
 
-### Build Output
+**App identity:** `package.json` → `build.appId` is `com.amirqayyumkhan.codecoveragelens` and `productName` is **Code Coverage Lens**. Existing installs under the old app id will appear as a separate application after you install this build.
 
-After running `npm run dist`, find your executable at:
+## Project layout
+
 ```
-dist_electron/Voyagerr Lens 1.0.0.exe
+├── main.js                 # Electron main process
+├── preload.js              # IPC bridge
+├── apps.config.example.json
+├── apps.config.json        # local only (gitignored)
+├── src/
+│   ├── App.js
+│   ├── components/
+│   ├── data/               # Catalog loader + helpers
+│   ├── services/
+│   └── utils/
+└── test/fixtures/          # Sample config for unit tests
 ```
-
-### Build Configuration
-
-The build is configured in `package.json`:
-
-```json
-{
-  "build": {
-    "appId": "com.samwe.voyagerrlens",
-    "productName": "Voyagerr Lens",
-    "directories": {
-      "output": "dist_electron"
-    },
-    "win": {
-      "target": "portable"
-    }
-  }
-}
-```
-
-### Build Options
-
-| Target | Description |
-|--------|-------------|
-| `portable` | Single `.exe` file (default) |
-| `nsis` | Windows installer |
-| `msi` | MSI installer |
-
-To change the target, modify `build.win.target` in `package.json`.
-
----
-
-## Scripts Reference
-
-| Script | Description |
-|--------|-------------|
-| `npm start` | Build and run Electron app |
-| `npm run dev` | Development mode with DevTools |
-| `npm run build` | Build React app with Webpack |
-| `npm run watch` | Watch mode for development |
-| `npm test` | Run Jest tests |
-| `npm run dist` | Create distributable EXE |
-
----
 
 ## License
 

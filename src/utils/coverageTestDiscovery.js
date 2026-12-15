@@ -61,6 +61,25 @@ function findColocatedTestFile(sourceAbsolutePath, opts = {}) {
             return fs ? fs.existsSync(p) : false;
         });
 
+    const fs = getFs();
+    if (fs) {
+        // eslint-disable-next-line global-require
+        const path = require('path');
+        const dir = path.dirname(sourceAbsolutePath);
+        const ext = path.extname(sourceAbsolutePath);
+        const base = path.basename(sourceAbsolutePath, ext);
+        const testsDir = path.join(dir, '__tests__');
+        for (const suffix of TEST_SUFFIXES) {
+            const candidate = path.join(testsDir, base + suffix);
+            if (exists(candidate)) return candidate;
+        }
+        for (const suffix of TEST_SUFFIXES) {
+            const candidate = path.join(dir, base + suffix);
+            if (exists(candidate)) return candidate;
+        }
+        return null;
+    }
+
     const preferBackslash = sourceAbsolutePath.includes('\\');
     const pathOpts = { preferBackslash };
     const segments = sourceAbsolutePath.split(/[/\\]/).filter(Boolean);

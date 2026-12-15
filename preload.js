@@ -10,6 +10,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
     assistantEnsure: () => ipcRenderer.invoke('assistant:ensure'),
     assistantStatus: () => ipcRenderer.invoke('assistant:status'),
 
+    getAppsCatalog: () => ipcRenderer.invoke('apps:getCatalog'),
+
     // Analyze a folder for code metrics (lines, statements)
     analyzeFolder: (folderPath) => ipcRenderer.invoke('analyze:folder', folderPath),
 

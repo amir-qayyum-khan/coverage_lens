@@ -74,7 +74,9 @@ function createToolHandlers({ electronAPI, youApps, weApps, knownClonePaths, fet
     }
 
     async function get_test_totals({ app, group } = {}) { // eslint-disable-line camelcase
-        const apps = app ? [findApp(app)] : group === 'you' ? youApps : group === 'we' ? weApps : allApps;
+        const isPrimary = group === 'you' || group === 'primary';
+        const isSecondary = group === 'we' || group === 'secondary';
+        const apps = app ? [findApp(app)] : isPrimary ? youApps : isSecondary ? weApps : allApps;
         const settled = await Promise.allSettled(apps.map((a) => fetchAppCoverage(a)));
         const rowStatus = {};
         const remoteMetrics = {};
@@ -98,7 +100,9 @@ function createToolHandlers({ electronAPI, youApps, weApps, knownClonePaths, fet
     }
 
     async function get_group_coverage({ group, metric } = {}) { // eslint-disable-line camelcase
-        const apps = group === 'you' ? youApps : group === 'we' ? weApps : allApps;
+        const isPrimary = group === 'you' || group === 'primary';
+        const isSecondary = group === 'we' || group === 'secondary';
+        const apps = isPrimary ? youApps : isSecondary ? weApps : allApps;
         const label = group === 'you' ? 'you apps' : group === 'we' ? 'we apps' : 'all apps';
         const settled = await Promise.allSettled(apps.map((a) => fetchAppCoverage(a)));
         const rowStatus = {};

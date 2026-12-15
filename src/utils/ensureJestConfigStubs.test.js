@@ -33,7 +33,7 @@ describe('ensureGitignoredConfigStubs', () => {
         expect(result.wroteThemeJs).toBe(true);
         expect(fs.existsSync(path.join(configDir, 'config.js'))).toBe(true);
         expect(fs.existsSync(path.join(configDir, 'theme.js'))).toBe(true);
-        expect(fs.readFileSync(path.join(configDir, 'config.js'), 'utf8')).toMatch(/Voyagerr Lens/);
+        expect(fs.readFileSync(path.join(configDir, 'config.js'), 'utf8')).toMatch(/Code Coverage Lens/);
     });
 
     test('does not overwrite existing config.js or theme.js', () => {

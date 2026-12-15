@@ -290,8 +290,8 @@ async function cloneAndTest(repoUrl, targetDir, onProgress, credentials, branch,
         sendProgress('checkout', `Checked out and updated ${activeBranch}`, 55);
 
         // Step 5: Trapeze UI — junctions to we-common, we-framework (and we-track for CoreUI)
-        const { setupTrapezeUIJunctions } = require('./trapezeJunctionSetup');
-        const junctionResult = await setupTrapezeUIJunctions(clonePath, {
+        const { setupWorkspaceUIJunctions } = require('./workspaceJunctionSetup');
+        const junctionResult = await setupWorkspaceUIJunctions(clonePath, {
             credentials,
             branch: activeBranch,
             repoUrl,
@@ -793,8 +793,10 @@ async function pushCoverageReport(clonePath, branch, credentials) {
     const emailCheck = await runGitCommand(['config', 'user.email'], clonePath);
     if (!emailCheck.success || !emailCheck.stdout) {
         console.log('[GitPush] Setting local git identity...');
-        await runGitCommand(['config', 'user.email', 'lens-auto-reporter@we-support.se'], clonePath);
-        await runGitCommand(['config', 'user.name', 'Voyagerr Lens Reporter'], clonePath);
+        const { getAppsConfig } = require('../data/appsConfigLoader');
+        const integrations = getAppsConfig().integrations;
+        await runGitCommand(['config', 'user.email', integrations.gitReporterEmail], clonePath);
+        await runGitCommand(['config', 'user.name', integrations.gitReporterName], clonePath);
     }
 
     // Verify the coverage file exists before staging

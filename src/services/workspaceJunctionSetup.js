@@ -3,85 +3,72 @@ const path = require('path');
 const {
     buildJunctionsByRepoFolder,
     buildSourceRootByRepoFolder,
+    getJunctionCoreLinkNames,
+    getJunctionStandardLinkNames,
     normalizeAppJunctions,
-    repoFolderKeyFromUrl,
-    JUNCTIONS_CORE,
-    JUNCTIONS_STANDARD
+    repoFolderKeyFromUrl
 } = require('../data/appsCatalog');
+const { getAppsConfig } = require('../data/appsConfigLoader');
 const { beginRepoLogSession, logRepoCommand } = require('../utils/repoCommandLogger');
 
-/** Derived labels for callers/tests: core = includes we-track; standard = we-common + we-framework. */
+/** Derived labels for callers/tests: core = full link set; standard = default pair. */
 const JUNCTION_PROFILE_CORE = 'core';
 const JUNCTION_PROFILE_STANDARD = 'standard';
 
-/** Registry of all known junction link specs. */
-const TRAPEZE_JUNCTION_SPECS = [
-    {
-        linkName: 'we-common',
-        repoName: 'TrapezeDRTCommonUI',
-        targetSubPath: ['source', 'src']
-    },
-    {
-        linkName: 'we-framework',
-        repoName: 'TrapezeFrameworkUI',
-        targetSubPath: ['source', 'src']
-    },
-    {
-        linkName: 'we-track',
-        repoName: 'TrapezeDRTWeTrackUI',
-        targetSubPath: ['src']
-    }
-];
+function getJunctionConfig() {
+    return getAppsConfig().junction;
+}
 
-const TRAPEZE_JUNCTION_SPECS_STANDARD = TRAPEZE_JUNCTION_SPECS.filter(
-    (s) => s.linkName === 'we-common' || s.linkName === 'we-framework'
-);
+function getWorkspaceJunctionSpecs() {
+    return getJunctionConfig().specs.map((spec) => ({ ...spec }));
+}
 
-const JUNCTION_SPEC_BY_LINK_NAME = Object.fromEntries(
-    TRAPEZE_JUNCTION_SPECS.map((spec) => [spec.linkName, spec])
-);
+function getJunctionSpecByLinkName() {
+    return Object.fromEntries(getWorkspaceJunctionSpecs().map((spec) => [spec.linkName, spec]));
+}
 
-const DEFAULT_GITEA_SSH_BASE = 'gitea@git.we-support.se:Trapeze';
-const CORE_UI_REPO_BASENAME = 'TrapezeDRTCoreUI';
+function getGitSshFallbackBase() {
+    return getJunctionConfig().gitSshFallbackBase || '';
+}
 
-/**
- * Fixed branch for a sibling when the UI repo uses developV2 (Framework has no developV2).
- * null = follow the active UI branch.
- */
-const SIBLING_BRANCH_BY_REPO = {
-    TrapezeFrameworkUI: 'develop',
-    TrapezeDRTWeTrackUI: 'develop-we'
-};
+function getPrimaryWorkspaceRepoFolder() {
+    return getJunctionConfig().primaryWorkspaceRepoFolder || '';
+}
 
-/** Ordered fallbacks when the preferred branch is missing on the remote. */
-const SIBLING_BRANCH_FALLBACKS = ['developV2', 'develop-we', 'develop'];
+function getSiblingBranchByRepo() {
+    return getJunctionConfig().siblingBranchByRepo || {};
+}
 
-/** Sibling repos that supply junction targets — clones of these do not need junction setup. */
-const JUNCTION_SOURCE_REPO_FOLDERS = new Set([
-    'TrapezeDRTCommonUI',
-    'TrapezeFrameworkUI',
-    'TrapezeDRTWeTrackUI'
-]);
+function getSiblingBranchFallbacks() {
+    return getJunctionConfig().siblingBranchFallbacks || [];
+}
 
-/** Catalog folder → configured junction link names. */
-const JUNCTIONS_BY_REPO_FOLDER = buildJunctionsByRepoFolder();
+function getJunctionSourceRepoFolders() {
+    return new Set(getJunctionConfig().junctionSourceRepoFolders || []);
+}
 
-/** Catalog folder → relative source root override (e.g. DriverCom → source/UI/src). */
-const SOURCE_ROOT_BY_REPO_FOLDER = buildSourceRootByRepoFolder();
+function getJunctionsByRepoFolder() {
+    return buildJunctionsByRepoFolder();
+}
+
+function getSourceRootByRepoFolder() {
+    return buildSourceRootByRepoFolder();
+}
 
 /**
- * Legacy profile map derived from catalog junctions (core if we-track, else standard).
+ * Legacy profile map derived from catalog junctions (core if core-only link present, else standard).
  * @returns {Record<string, 'core'|'standard'>}
  */
-function buildJunctionProfileByRepoFolder() {
+function getJunctionProfileByRepoFolder() {
     const map = {};
-    for (const [folder, links] of Object.entries(JUNCTIONS_BY_REPO_FOLDER)) {
-        map[folder] = links.includes('we-track') ? JUNCTION_PROFILE_CORE : JUNCTION_PROFILE_STANDARD;
+    const coreExtra = getJunctionCoreLinkNames().filter((n) => !getJunctionStandardLinkNames().includes(n));
+    const coreMarker = coreExtra[0];
+    for (const [folder, links] of Object.entries(getJunctionsByRepoFolder())) {
+        map[folder] =
+            coreMarker && links.includes(coreMarker) ? JUNCTION_PROFILE_CORE : JUNCTION_PROFILE_STANDARD;
     }
     return map;
 }
-
-const JUNCTION_PROFILE_BY_REPO_FOLDER = buildJunctionProfileByRepoFolder();
 
 /**
  * Junction link specs for an ordered list of link names.
@@ -90,8 +77,9 @@ const JUNCTION_PROFILE_BY_REPO_FOLDER = buildJunctionProfileByRepoFolder();
  */
 function getJunctionSpecsForLinks(linkNames) {
     const names = normalizeAppJunctions(linkNames);
+    const byName = getJunctionSpecByLinkName();
     return names
-        .map((name) => JUNCTION_SPEC_BY_LINK_NAME[name])
+        .map((name) => byName[name])
         .filter(Boolean)
         .map((spec) => ({ ...spec }));
 }
@@ -102,7 +90,8 @@ function getJunctionSpecsForLinks(linkNames) {
  * @returns {{ linkName: string, repoName: string, targetSubPath: string[] }[]}
  */
 function getJunctionSpecsForProfile(profile) {
-    const links = profile === JUNCTION_PROFILE_CORE ? JUNCTIONS_CORE : JUNCTIONS_STANDARD;
+    const links =
+        profile === JUNCTION_PROFILE_CORE ? getJunctionCoreLinkNames() : getJunctionStandardLinkNames();
     return getJunctionSpecsForLinks(links);
 }
 
@@ -110,8 +99,8 @@ function getJunctionSpecsForProfile(profile) {
  * Return the three sibling repo definitions for Trapeze Core UI junction setup.
  * @returns {{ linkName: string, repoName: string, targetSubPath: string[] }[]}
  */
-function getTrapezeSiblingRepos() {
-    return getJunctionSpecsForLinks(JUNCTIONS_CORE);
+function getWorkspaceSiblingRepos() {
+    return getJunctionSpecsForLinks(getJunctionCoreLinkNames());
 }
 
 /**
@@ -122,19 +111,21 @@ function getTrapezeSiblingRepos() {
  */
 function getConfiguredJunctionLinkNames(clonePath, repoUrl = null) {
     const base = path.basename(clonePath);
-    if (JUNCTIONS_BY_REPO_FOLDER[base]) {
-        return [...JUNCTIONS_BY_REPO_FOLDER[base]];
+    const byFolder = getJunctionsByRepoFolder();
+    if (byFolder[base]) {
+        return [...byFolder[base]];
     }
 
     if (repoUrl) {
         const fromUrl = repoFolderKeyFromUrl(repoUrl);
-        if (fromUrl && JUNCTIONS_BY_REPO_FOLDER[fromUrl]) {
-            return [...JUNCTIONS_BY_REPO_FOLDER[fromUrl]];
+        if (fromUrl && byFolder[fromUrl]) {
+            return [...byFolder[fromUrl]];
         }
     }
 
-    if (base.toLowerCase().includes('trapezedrtcoreui')) {
-        return [...JUNCTIONS_CORE];
+    const pattern = getJunctionConfig().workspaceRepoFolderPattern;
+    if (pattern && base.toLowerCase().includes(pattern)) {
+        return [...getJunctionCoreLinkNames()];
     }
 
     const jestConfigCandidates = [
@@ -149,14 +140,16 @@ function getConfiguredJunctionLinkNames(clonePath, repoUrl = null) {
 
     try {
         const ignoreText = fs.readFileSync(gitignore, 'utf8');
-        if (!/we-common/i.test(ignoreText)) {
+        const standardLinks = getJunctionStandardLinkNames();
+        const mentionsLink = standardLinks.some((link) => ignoreText.includes(link));
+        if (!mentionsLink) {
             return [];
         }
     } catch {
         return [];
     }
 
-    return [...JUNCTIONS_STANDARD];
+    return [...getJunctionStandardLinkNames()];
 }
 
 /**
@@ -165,12 +158,14 @@ function getConfiguredJunctionLinkNames(clonePath, repoUrl = null) {
  * @param {string|null} [repoUrl]
  * @returns {'core'|'standard'|null}
  */
-function getTrapezeJunctionProfile(clonePath, repoUrl = null) {
+function getWorkspaceJunctionProfile(clonePath, repoUrl = null) {
     const links = getConfiguredJunctionLinkNames(clonePath, repoUrl);
     if (links.length === 0) {
         return null;
     }
-    return links.includes('we-track') ? JUNCTION_PROFILE_CORE : JUNCTION_PROFILE_STANDARD;
+    const coreExtra = getJunctionCoreLinkNames().filter((n) => !getJunctionStandardLinkNames().includes(n));
+    const coreMarker = coreExtra[0];
+    return coreMarker && links.includes(coreMarker) ? JUNCTION_PROFILE_CORE : JUNCTION_PROFILE_STANDARD;
 }
 
 /**
@@ -201,7 +196,7 @@ function buildAuthenticatedRepoUrl(repoUrl, credentials) {
  */
 function deriveSiblingRepoUrl(originUrl, siblingRepoName) {
     if (!originUrl || typeof originUrl !== 'string') {
-        return `${DEFAULT_GITEA_SSH_BASE}/${siblingRepoName}.git`;
+        return `${getGitSshFallbackBase()}/${siblingRepoName}.git`;
     }
 
     const trimmed = originUrl.trim();
@@ -229,8 +224,9 @@ function deriveSiblingRepoUrl(originUrl, siblingRepoName) {
         return trimmed.replace(repoFileMatch[1], siblingRepoName);
     }
 
-    if (trimmed.includes(CORE_UI_REPO_BASENAME)) {
-        return trimmed.replace(CORE_UI_REPO_BASENAME, siblingRepoName);
+    const primaryFolder = getPrimaryWorkspaceRepoFolder();
+    if (primaryFolder && trimmed.includes(primaryFolder)) {
+        return trimmed.replace(primaryFolder, siblingRepoName);
     }
 
     return `${DEFAULT_GITEA_SSH_BASE}/${siblingRepoName}.git`;
@@ -256,7 +252,7 @@ async function readOriginUrl(clonePath, runGitCommand) {
  * @param {string|null} [repoUrl]
  * @returns {boolean}
  */
-function isTrapezeUIClone(clonePath, repoUrl = null) {
+function isWorkspaceUIClone(clonePath, repoUrl = null) {
     return getConfiguredJunctionLinkNames(clonePath, repoUrl).length > 0;
 }
 
@@ -266,8 +262,11 @@ function isTrapezeUIClone(clonePath, repoUrl = null) {
  * @param {string|null} [repoUrl]
  * @returns {boolean}
  */
-function isTrapezeCoreUIClone(clonePath, repoUrl = null) {
-    return getConfiguredJunctionLinkNames(clonePath, repoUrl).includes('we-track');
+function isWorkspaceCoreUIClone(clonePath, repoUrl = null) {
+    const links = getConfiguredJunctionLinkNames(clonePath, repoUrl);
+    const coreExtra = getJunctionCoreLinkNames().filter((n) => !getJunctionStandardLinkNames().includes(n));
+    const coreMarker = coreExtra[0];
+    return coreMarker ? links.includes(coreMarker) : false;
 }
 
 /**
@@ -276,9 +275,9 @@ function isTrapezeCoreUIClone(clonePath, repoUrl = null) {
  * @param {string} clonePath
  * @returns {string|null}
  */
-function resolveTrapezeSrcDir(clonePath) {
+function resolveWorkspaceSrcDir(clonePath) {
     const folder = path.basename(clonePath);
-    const catalogRel = SOURCE_ROOT_BY_REPO_FOLDER[folder];
+    const catalogRel = getSourceRootByRepoFolder()[folder];
     if (catalogRel) {
         const catalogPath =
             catalogRel === '.' ? path.resolve(clonePath) : path.join(clonePath, ...catalogRel.split('/'));
@@ -403,9 +402,9 @@ function createJunction(linkPath, targetPath) {
  */
 function resolveSiblingBranchCandidates(uiBranch, repoName) {
     const ui = (uiBranch || 'develop').trim();
-    const fixed = SIBLING_BRANCH_BY_REPO[repoName];
+    const fixed = getSiblingBranchByRepo()[repoName];
     const primary = fixed || ui;
-    const ordered = [primary, ui, ...SIBLING_BRANCH_FALLBACKS];
+    const ordered = [primary, ui, ...getSiblingBranchFallbacks()];
     return [...new Set(ordered.filter(Boolean))];
 }
 
@@ -591,7 +590,7 @@ function removeJunction(linkPath) {
  * @param {string} [options.logRepoName] - Display name for repo command log
  * @returns {Promise<{ success: boolean, skipped: boolean, message: string, profile: string|null, links: object[], warnings: string[] }>}
  */
-async function setupTrapezeUIJunctions(clonePath, options = {}) {
+async function setupWorkspaceUIJunctions(clonePath, options = {}) {
     const {
         credentials = null,
         branch = 'develop',
@@ -606,7 +605,7 @@ async function setupTrapezeUIJunctions(clonePath, options = {}) {
     const siblingBranches = [];
 
     const linkNames = getConfiguredJunctionLinkNames(clonePath, repoUrl);
-    const profile = getTrapezeJunctionProfile(clonePath, repoUrl);
+    const profile = getWorkspaceJunctionProfile(clonePath, repoUrl);
 
     if (linkNames.length === 0) {
         return {
@@ -644,7 +643,7 @@ async function setupTrapezeUIJunctions(clonePath, options = {}) {
         };
     }
 
-    const srcDir = resolveTrapezeSrcDir(clonePath);
+    const srcDir = resolveWorkspaceSrcDir(clonePath);
     if (!srcDir) {
         return {
             success: false,
@@ -664,7 +663,7 @@ async function setupTrapezeUIJunctions(clonePath, options = {}) {
 
     const uiLog = uiLogName || path.basename(clonePath);
     beginRepoLogSession(uiLog, {
-        operation: 'setupTrapezeUIJunctions',
+        operation: 'setupWorkspaceUIJunctions',
         profile,
         junctions: linkNames,
         branch,
@@ -800,10 +799,10 @@ async function setupTrapezeUIJunctions(clonePath, options = {}) {
         success: allOk || (anyOk && failedRequired === 0),
         skipped: false,
         message: allOk
-            ? 'Trapeze junction links ready'
+            ? 'Workspace junction links ready'
             : anyOk
-              ? 'Trapeze junction links partially configured'
-              : 'Trapeze junction setup failed',
+              ? 'Workspace junction links partially configured'
+              : 'Workspace junction setup failed',
         profile,
         links,
         warnings,
@@ -813,37 +812,36 @@ async function setupTrapezeUIJunctions(clonePath, options = {}) {
     };
 }
 
-/** @deprecated Use setupTrapezeUIJunctions */
-const setupTrapezeCoreUIJunctions = setupTrapezeUIJunctions;
+/** @deprecated Use setupWorkspaceUIJunctions */
+const setupWorkspaceCoreUIJunctions = setupWorkspaceUIJunctions;
 
 module.exports = {
     JUNCTION_PROFILE_CORE,
     JUNCTION_PROFILE_STANDARD,
-    TRAPEZE_JUNCTION_SPECS,
-    TRAPEZE_JUNCTION_SPECS_STANDARD,
-    JUNCTION_SPEC_BY_LINK_NAME,
-    JUNCTIONS_BY_REPO_FOLDER,
-    JUNCTION_PROFILE_BY_REPO_FOLDER,
-    JUNCTION_SOURCE_REPO_FOLDERS,
-    SIBLING_BRANCH_BY_REPO,
-    SIBLING_BRANCH_FALLBACKS,
+    getWorkspaceJunctionSpecs,
+    getJunctionSpecByLinkName,
+    getJunctionsByRepoFolder,
+    getJunctionProfileByRepoFolder,
+    getJunctionSourceRepoFolders,
+    getSiblingBranchByRepo,
+    getSiblingBranchFallbacks,
     getJunctionSpecsForLinks,
     getJunctionSpecsForProfile,
     getConfiguredJunctionLinkNames,
-    getTrapezeJunctionProfile,
-    getTrapezeSiblingRepos,
+    getWorkspaceJunctionProfile,
+    getWorkspaceSiblingRepos,
     buildAuthenticatedRepoUrl,
     deriveSiblingRepoUrl,
     resolveSiblingBranch,
     resolveSiblingBranchCandidates,
     readSiblingRepoGitState,
-    isTrapezeUIClone,
-    isTrapezeCoreUIClone,
-    resolveTrapezeSrcDir,
+    isWorkspaceUIClone,
+    isWorkspaceCoreUIClone,
+    resolveWorkspaceSrcDir,
     junctionPointsToTarget,
     createJunction,
     removeJunction,
     ensureSiblingRepo,
-    setupTrapezeUIJunctions,
-    setupTrapezeCoreUIJunctions
+    setupWorkspaceUIJunctions,
+    setupWorkspaceCoreUIJunctions
 };

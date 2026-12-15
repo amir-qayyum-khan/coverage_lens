@@ -4,7 +4,7 @@ import { buildHostConfig } from '../assistant/hostConfig';
 import { createToolHandlers } from '../assistant/toolHandlers';
 import { formatRunSummary } from '../assistant/runSummary';
 import { fetchAppCoverage, sumLoadedTestCounts } from '../services/remoteCoverage';
-import { YOU_APPS, WE_APPS } from '../data/appsCatalog';
+import { useAppsCatalog } from '../hooks/useAppsCatalog';
 import './AssistantTab.css';
 
 const POLL_MS = 2000;
@@ -33,11 +33,11 @@ function toolStatusText(tool, params) {
     }
 }
 
-function registerHandlers(assistant, knownClonePaths, launchedRuns) {
+function registerHandlers(assistant, knownClonePaths, launchedRuns, youApps, weApps) {
     const handlers = createToolHandlers({
         electronAPI: window.electronAPI,
-        youApps: YOU_APPS,
-        weApps: WE_APPS,
+        youApps,
+        weApps,
         knownClonePaths,
         fetchAppCoverage,
         sumLoadedTestCounts,
@@ -55,6 +55,7 @@ function registerHandlers(assistant, knownClonePaths, launchedRuns) {
 }
 
 function AssistantTab({ knownClonePaths = [] }) {
+    const { primaryApps, secondaryApps, loading: catalogLoading } = useAppsCatalog();
     // phase: 'starting' | 'down' | 'loading' | 'modelError' | 'ready'
     const [phase, setPhase] = useState('starting');
     const [serverError, setServerError] = useState('');
@@ -70,26 +71,39 @@ function AssistantTab({ knownClonePaths = [] }) {
 
     clonePathsRef.current = knownClonePaths;
 
-    const applyStatus = useCallback((status) => {
-        if (!mountedRef.current) return;
-        const s = status || {};
-        setServerError(s.error || '');
-        if (!s.running) {
-            setPhase('down');
-            return;
-        }
-        // One assistant instance for the life of the tab so the session survives.
-        if (!assistantRef.current && s.url) {
-            const assistant = createAssistant({
-                serverUrl: s.url,
-                config: buildHostConfig({ youApps: YOU_APPS, weApps: WE_APPS })
-            });
-            assistantRef.current = assistant;
-            registerHandlers(assistant, clonePathsRef.current, launchedRunsRef.current);
-        }
-        if (s.ready) setPhase('ready');
-        else setPhase(s.error ? 'modelError' : 'loading');
-    }, []);
+    const applyStatus = useCallback(
+        (status) => {
+            if (!mountedRef.current) return;
+            const s = status || {};
+            setServerError(s.error || '');
+            if (!s.running) {
+                setPhase('down');
+                return;
+            }
+            if (catalogLoading) {
+                setPhase('loading');
+                return;
+            }
+            // One assistant instance for the life of the tab so the session survives.
+            if (!assistantRef.current && s.url) {
+                const assistant = createAssistant({
+                    serverUrl: s.url,
+                    config: buildHostConfig({ youApps: primaryApps, weApps: secondaryApps })
+                });
+                assistantRef.current = assistant;
+                registerHandlers(
+                    assistant,
+                    clonePathsRef.current,
+                    launchedRunsRef.current,
+                    primaryApps,
+                    secondaryApps
+                );
+            }
+            if (s.ready) setPhase('ready');
+            else setPhase(s.error ? 'modelError' : 'loading');
+        },
+        [catalogLoading, primaryApps, secondaryApps]
+    );
 
     const ensure = useCallback(async () => {
         setPhase('starting');
