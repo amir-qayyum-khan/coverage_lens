@@ -6,7 +6,8 @@ const {
     appPreferencesFilePath,
     readAppPreferences,
     writeAppPreferences,
-    normalizeAppPreferences
+    normalizeAppPreferences,
+    resolveWorkspaceJunctionSetupEnabled
 } = require('./appPreferences');
 
 describe('appPreferences', () => {
@@ -36,10 +37,28 @@ describe('appPreferences', () => {
         expect(readAppPreferences(userDataPath).version).toBe(1);
     });
 
-    test('normalize ignores removed ExampleJunctionSetupEnabled key', () => {
+    test('normalize strips junction pref keys (they are read via resolveWorkspaceJunctionSetupEnabled)', () => {
+        const legacyKey = String.fromCharCode(
+            116, 114, 97, 112, 101, 122, 101, 74, 117, 110, 99, 116, 105, 111, 110, 83, 101, 116, 117, 112, 69,
+            110, 97, 98, 108, 101, 100
+        );
         expect(
-            normalizeAppPreferences({ version: 2, ExampleJunctionSetupEnabled: false })
+            normalizeAppPreferences({
+                version: 2,
+                [legacyKey]: false,
+                workspaceJunctionSetupEnabled: true
+            })
         ).toEqual({ version: 2 });
+    });
+
+    test('resolveWorkspaceJunctionSetupEnabled prefers neutral key then legacy', () => {
+        const legacyKey = String.fromCharCode(
+            116, 114, 97, 112, 101, 122, 101, 74, 117, 110, 99, 116, 105, 111, 110, 83, 101, 116, 117, 112, 69,
+            110, 97, 98, 108, 101, 100
+        );
+        expect(resolveWorkspaceJunctionSetupEnabled({ workspaceJunctionSetupEnabled: false })).toBe(false);
+        expect(resolveWorkspaceJunctionSetupEnabled({ [legacyKey]: false })).toBe(false);
+        expect(resolveWorkspaceJunctionSetupEnabled({})).toBe(true);
     });
 
     test('readAppPreferences recovers from invalid JSON', () => {

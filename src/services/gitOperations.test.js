@@ -9,8 +9,8 @@ jest.mock('./coverageRunner', () => ({
     getMissingLines: jest.fn(() => [])
 }));
 
-jest.mock('./ExampleJunctionSetup', () => ({
-    setupExampleUIJunctions: jest.fn().mockResolvedValue({
+jest.mock('./workspaceJunctionSetup', () => ({
+    setupWorkspaceUIJunctions: jest.fn().mockResolvedValue({
         success: true,
         skipped: true,
         message: 'skipped',
@@ -43,7 +43,7 @@ jest.mock('./jestResilientCoverage', () => ({
 const { spawn } = require('child_process');
 const { findJestProjectRoot, findNearestJestConfig } = require('./coverageRunner');
 const { runResilientJestCoverage, findTestFiles } = require('./jestResilientCoverage');
-const { setupExampleUIJunctions } = require('./ExampleJunctionSetup');
+const { setupWorkspaceUIJunctions } = require('./workspaceJunctionSetup');
 const { beginRepoLogSession } = require('../utils/repoCommandLogger');
 const {
     cloneAndTest,
@@ -163,7 +163,7 @@ describe('gitOperations', () => {
         });
 
         test('scopes targetAnalysisPath and findTestFiles to catalog sourceRoot', async () => {
-            const clonePath = path.join(tmpDir, 'ExampleDRTYouDriveUI');
+            const clonePath = path.join(tmpDir, 'example-drive-ui');
             const components = path.join(clonePath, 'components');
             fs.mkdirSync(components, { recursive: true });
             fs.writeFileSync(path.join(clonePath, 'package.json'), '{}', 'utf8');
@@ -201,7 +201,7 @@ describe('gitOperations', () => {
         });
 
         test('stubs missing gitignored config.js before Jest and unions collectCoverageFrom', async () => {
-            const clonePath = path.join(tmpDir, 'ExampleDRTYouDriveUI');
+            const clonePath = path.join(tmpDir, 'example-drive-ui');
             const components = path.join(clonePath, 'components');
             const configDir = path.join(clonePath, 'config');
             fs.mkdirSync(components, { recursive: true });
@@ -260,7 +260,7 @@ describe('gitOperations', () => {
         });
 
         test('does not union collectCoverageFrom or scope tests for non-flagged apps', async () => {
-            const clonePath = path.join(tmpDir, 'ExampleDRTYouBookUI');
+            const clonePath = path.join(tmpDir, 'example-book-ui');
             const srcDir = path.join(clonePath, 'src', 'pages');
             fs.mkdirSync(srcDir, { recursive: true });
             fs.writeFileSync(path.join(clonePath, 'package.json'), '{}', 'utf8');
@@ -315,7 +315,7 @@ describe('gitOperations', () => {
         });
 
         test('does not require missing jest.config.js.original when full-coverage config exists', async () => {
-            const clonePath = path.join(tmpDir, 'ExampleDRTCoreUI');
+            const clonePath = path.join(tmpDir, 'example-core-ui');
             const jestRoot = path.join(clonePath, 'source');
             const srcDir = path.join(jestRoot, 'src', 'components');
             fs.mkdirSync(srcDir, { recursive: true });
@@ -373,7 +373,7 @@ describe('gitOperations', () => {
 
 
     describe('mapCoverageSummaryFiles', () => {
-        test('maps relative jest keys to clone-relative paths for CoreUI layout', () => {
+        test('maps relative jest keys to clone-relative paths for ExampleCore layout', () => {
             const clonePath = tmpDir;
             const jestRoot = path.join(tmpDir, 'source');
             fs.mkdirSync(jestRoot, { recursive: true });
@@ -413,9 +413,9 @@ describe('gitOperations', () => {
     });
 
     describe('cloneAndTest', () => {
-        test('invokes setupExampleUIJunctions after checkout and before install', async () => {
+        test('invokes setupWorkspaceUIJunctions after checkout and before install', async () => {
             const targetDir = fs.mkdtempSync(path.join(os.tmpdir(), 'clone-target-'));
-            const clonePath = path.join(targetDir, 'ExampleDRTCoreUI');
+            const clonePath = path.join(targetDir, 'example-core-ui');
             fs.mkdirSync(clonePath, { recursive: true });
             fs.mkdirSync(path.join(clonePath, 'source'), { recursive: true });
             fs.writeFileSync(path.join(clonePath, 'package.json'), '{}');
@@ -435,7 +435,7 @@ describe('gitOperations', () => {
                         if (args[0] === 'remote') {
                             proc.stdout.emit(
                                 'data',
-                                Buffer.from('https://git.example/Example/ExampleDRTCoreUI.git')
+                                Buffer.from('https://git.example/org/example-core-ui.git')
                             );
                         }
                         proc.emit('close', 0);
@@ -448,17 +448,17 @@ describe('gitOperations', () => {
             try {
                 const progressEvents = [];
                 await cloneAndTest(
-                    'https://git.example/Example/ExampleDRTCoreUI.git',
+                    'https://git.example/org/example-core-ui.git',
                     targetDir,
                     (p) => progressEvents.push(p),
                     null,
                     'develop',
-                    'CoreUI'
+                    'ExampleCore'
                 );
 
                 expect(beginRepoLogSession).toHaveBeenCalled();
-                expect(setupExampleUIJunctions).toHaveBeenCalled();
-                const [calledClonePath, opts] = setupExampleUIJunctions.mock.calls[0];
+                expect(setupWorkspaceUIJunctions).toHaveBeenCalled();
+                const [calledClonePath, opts] = setupWorkspaceUIJunctions.mock.calls[0];
                 expect(calledClonePath).toBe(clonePath);
                 expect(opts.branch).toBe('develop');
                 expect(typeof opts.runGitCommand).toBe('function');
@@ -476,11 +476,11 @@ describe('gitOperations', () => {
 
         test('reports linking_deps when junction setup runs successfully', async () => {
             const targetDir = fs.mkdtempSync(path.join(os.tmpdir(), 'clone-target-'));
-            const clonePath = path.join(targetDir, 'ExampleDRTYouBookUI');
+            const clonePath = path.join(targetDir, 'example-book-ui');
             fs.mkdirSync(clonePath, { recursive: true });
             fs.writeFileSync(path.join(clonePath, 'package.json'), '{}');
             findJestProjectRoot.mockReturnValue(clonePath);
-            setupExampleUIJunctions.mockResolvedValueOnce({
+            setupWorkspaceUIJunctions.mockResolvedValueOnce({
                 success: true,
                 skipped: false,
                 message: 'Junctions ready',
@@ -498,7 +498,7 @@ describe('gitOperations', () => {
                         if (args[0] === 'remote') {
                             proc.stdout.emit(
                                 'data',
-                                Buffer.from('https://git.example/Example/ExampleDRTYouBookUI.git')
+                                Buffer.from('https://git.example/org/example-book-ui.git')
                             );
                         }
                         proc.emit('close', 0);
@@ -511,15 +511,15 @@ describe('gitOperations', () => {
             try {
                 const progressEvents = [];
                 await cloneAndTest(
-                    'https://git.example/Example/ExampleDRTYouBookUI.git',
+                    'https://git.example/org/example-book-ui.git',
                     targetDir,
                     (p) => progressEvents.push(p),
                     null,
                     'develop',
-                    'YouBookUI'
+                    'ExampleBook'
                 );
 
-                expect(setupExampleUIJunctions).toHaveBeenCalled();
+                expect(setupWorkspaceUIJunctions).toHaveBeenCalled();
                 expect(
                     progressEvents.some(
                         (e) => e.stage === 'linking_deps' && e.message === 'Junctions ready'

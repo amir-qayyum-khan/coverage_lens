@@ -1,8 +1,13 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { YOU_APPS, WE_APPS, resolveAppDefaultBranch } from '../data/appsCatalog';
+import { useAppsCatalog } from '../hooks/useAppsCatalog';
+import { resolveAppDefaultBranch } from '../utils/catalogUtils';
 import { rememberClonePath } from '../utils/superDashboardClonePaths';
 
 function Dashboard() {
+    const catalog = useAppsCatalog();
+    const { primaryApps, secondaryApps, primaryLabel, secondaryLabel, catalogWarning, loading: catalogLoading } =
+        catalog;
+    const branchFallback = catalog.defaultBranchFallback || 'main';
     const [nodeStatus, setNodeStatus] = useState({ loading: true, installed: false, version: null });
     const [gitStatus, setGitStatus] = useState({ loading: true, installed: false, version: null });
     const [installingNode, setInstallingNode] = useState(false);
@@ -10,13 +15,16 @@ function Dashboard() {
     const [installProgress, setInstallProgress] = useState(null);
     const [appStatuses, setAppStatuses] = useState({});
     // Prefill each card with catalog defaultBranch so Clone & Test uses it unless edited
-    const [branchInputs, setBranchInputs] = useState(() => {
+    const [branchInputs, setBranchInputs] = useState({});
+
+    useEffect(() => {
+        if (catalogLoading) return;
         const initial = {};
-        for (const app of [...YOU_APPS, ...WE_APPS]) {
-            initial[app.name] = resolveAppDefaultBranch(app);
+        for (const app of [...primaryApps, ...secondaryApps]) {
+            initial[app.name] = resolveAppDefaultBranch(app, branchFallback);
         }
-        return initial;
-    });
+        setBranchInputs(initial);
+    }, [catalogLoading, primaryApps, secondaryApps, branchFallback]);
     const [gitPushStatus, setGitPushStatus] = useState({}); // { [name]: { state:'idle'|'pushing'|'pushed'|'error', msg } }
     const [error, setError] = useState(null);
 
@@ -137,7 +145,11 @@ function Dashboard() {
         // Require credentials
         if (!gitCredentials.token) {
             // Open Gitea token creation page in browser
-            window.electronAPI.openExternal('https://git.example.com/user/settings/applications');
+            const catalogRes = await window.electronAPI.getAppsCatalog();
+            const settingsUrl = catalogRes?.integrations?.gitHostSettingsUrl;
+            if (settingsUrl) {
+                window.electronAPI.openExternal(settingsUrl);
+            }
             setGitPushStatus(prev => ({
                 ...prev,
                 [app.name]: { state: 'error', msg: 'No token configured. Browser opened to create one — paste it in Git Settings above.' }
@@ -415,8 +427,14 @@ function Dashboard() {
                 </div>
             )}
 
-            {renderAppList('You Apps', YOU_APPS)}
-            {renderAppList('We Apps', WE_APPS)}
+            {catalogWarning && (
+                <div className="catalog-warning" role="status">
+                    {catalogWarning}
+                </div>
+            )}
+
+            {!catalogLoading && renderAppList(primaryLabel, primaryApps)}
+            {!catalogLoading && secondaryApps.length > 0 && renderAppList(secondaryLabel, secondaryApps)}
         </div>
     );
 }

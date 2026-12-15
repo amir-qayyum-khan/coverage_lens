@@ -19,7 +19,7 @@ const DEFAULT_CONCURRENCY = 2;
 const MAX_CONCURRENCY = 3;
 
 /**
- * Prefer Node 18 from nvm4w on Windows (Example Jest suites target Node 18).
+ * Prefer Node 18 from nvm4w on Windows (some legacy Jest suites target Node 18).
  * @returns {string}
  */
 function resolveNodeExecutable() {

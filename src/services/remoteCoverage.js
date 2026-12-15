@@ -1,4 +1,7 @@
-const { resolveRemoteCoverageBranches } = require('../data/appsCatalog');
+const {
+    resolveAppDefaultBranch,
+    resolveRemoteCoverageBranches
+} = require('../utils/catalogUtils');
 
 /**
  * Coerce a Jest summary field to a finite count (missing or invalid → 0).
@@ -12,7 +15,6 @@ function toTestCount(n) {
 
 /**
  * Sum passed/failed/total for catalog apps whose Super Dashboard row loaded.
- * Missing test fields count as 0. Incomplete-but-loaded rows are included.
  * @param {Array<{ name: string }>} apps
  * @param {Record<string, string>} rowStatus
  * @param {Record<string, { tests?: { passedTests?: number, failedTests?: number, totalTests?: number } }>} remoteMetrics
@@ -34,7 +36,6 @@ function sumLoadedTestCounts(apps, rowStatus, remoteMetrics) {
 
 /**
  * Sum covered/total for one metric over apps whose Super Dashboard row loaded.
- * Blocks without a numeric total are skipped.
  * @param {Array<{ name: string }>} apps
  * @param {Record<string, string>} rowStatus
  * @param {Record<string, object>} remoteMetrics
@@ -62,19 +63,25 @@ function getSavedGitCredentials() {
     try {
         const saved = localStorage.getItem('git_credentials');
         return saved ? JSON.parse(saved) : null;
-    } catch { return null; }
+    } catch {
+        return null;
+    }
 }
 
 /**
  * Fetch remote coverage for a catalog app.
- * @param {{ url: string }} app
- * @returns {Promise<{ lines: object, statements: object, branches: object, tests: object, branch: string, generatedAt: string } | null>}
+ * @param {{ url: string, defaultBranch?: string }} app
+ * @param {{ defaultBranchFallback?: string, remoteCoverageBranchFallbacks?: string[] }} [catalogOpts]
+ * @returns {Promise<object|null>}
  */
-async function fetchAppCoverage(app) {
+async function fetchAppCoverage(app, catalogOpts = {}) {
+    const fallback = catalogOpts.defaultBranchFallback || 'main';
+    const remoteFallbacks = catalogOpts.remoteCoverageBranchFallbacks || ['main', 'develop'];
+    const branches = resolveRemoteCoverageBranches(app, fallback, remoteFallbacks);
     const result = await window.electronAPI.fetchRemoteCoverage(
         app.url,
         getSavedGitCredentials(),
-        resolveRemoteCoverageBranches(app)
+        branches
     );
     if (!(result.success && result.data?.coverage)) return null;
     const cov = result.data.coverage;
@@ -88,4 +95,12 @@ async function fetchAppCoverage(app) {
     };
 }
 
-module.exports = { getSavedGitCredentials, fetchAppCoverage, sumLoadedTestCounts, sumLoadedCoverage, toTestCount };
+module.exports = {
+    getSavedGitCredentials,
+    fetchAppCoverage,
+    sumLoadedTestCounts,
+    sumLoadedCoverage,
+    toTestCount,
+    resolveAppDefaultBranch,
+    resolveRemoteCoverageBranches
+};

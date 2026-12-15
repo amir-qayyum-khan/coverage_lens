@@ -1,15 +1,7 @@
 const { askAdministrator } = require('./assistantSettings');
 
-/** Hand-picked aliases that override the generated lowercase-name alias list. */
-const CUSTOM_APP_ALIASES = {
-    CommonUI: ['we common', 'common', 'commonui'],
-    CoreUI: ['wecore', 'we core', 'core', 'coreui', 'wecoreui', 'we core ui'],
-    LaunchpadUI: ['launch pad', 'launch pad ui', 'launchpad', 'pad', 'you launch pad', 'youlaunchpad', 'you launchpad']
-};
-
 /**
- * Names derived from the git repo, e.g. ".../ExampleDRTPortalsLaunchpadUI.git" gives
- * "Exampledrtportalslaunchpadui", "portalslaunchpadui", "launchpadui" and "launchpad".
+ * Names derived from the git repo basename (lowercase, optional UI suffix trimmed).
  * @param {string} [url]
  * @returns {string[]}
  */
@@ -23,9 +15,6 @@ function repoAliases(url) {
         if (lower.endsWith('ui') && lower.length > 4) out.add(lower.slice(0, -2));
     };
     add(repo);
-    const noPrefix = repo.replace(/^ExampleDRT/i, '');
-    add(noPrefix);
-    add(noPrefix.replace(/^Portals/i, ''));
     return [...out];
 }
 
@@ -36,36 +25,37 @@ function repoAliases(url) {
  * @returns {string[]}
  */
 function appAliases(name, url) {
-    return [...new Set([name.toLowerCase(), ...(CUSTOM_APP_ALIASES[name] || []), ...repoAliases(url)])];
+    return [...new Set([name.toLowerCase(), ...repoAliases(url)])];
 }
 
 /**
  * Build the host config sent to the assistant server (YAML key spelling).
- * @param {{ youApps: Array<{ name: string }>, weApps: Array<{ name: string }> }} apps
+ * @param {{ youApps: Array<{ name: string, url?: string }>, weApps: Array<{ name: string, url?: string }>, adminEmail?: string }} apps
  * @returns {object}
  */
-function buildHostConfig({ youApps, weApps }) {
+function buildHostConfig({ youApps, weApps, adminEmail = '' }) {
     const app = {};
     for (const a of [...youApps, ...weApps]) {
         app[a.name] = appAliases(a.name, a.url);
     }
     return {
         assistant: {
-            name: 'CodeCoverageLens Assistant',
+            name: 'Code Coverage Lens Assistant',
             scope_message:
-                `I can run unit tests and answer coverage questions for You/We apps and for test runs you have open. For complex questions, please ${askAdministrator()}.`
+                `I can run unit tests and answer coverage questions for apps in your catalog and for test runs you have open. For complex questions, please ${askAdministrator(adminEmail)}.`
         },
         entities: {
             app,
             group: {
-                you: ['you apps', 'you group'],
-                we: ['we apps', 'we group']
+                primary: ['primary apps', 'primary group', 'applications'],
+                secondary: ['secondary apps', 'secondary group', 'libraries']
             }
         },
         tools: [
             {
                 name: 'run_unit_tests',
-                description: 'Run or execute the Jest unit tests and coverage for one app now (clones the repo in a new window), optionally on a given git branch',
+                description:
+                    'Run or execute the Jest unit tests and coverage for one app now (clones the repo in a new window), optionally on a given git branch',
                 params: {
                     app: { entity: 'app', required: true },
                     branch: { type: 'string', required: false }
@@ -76,7 +66,8 @@ function buildHostConfig({ youApps, weApps }) {
             },
             {
                 name: 'get_coverage',
-                description: 'Look up the stored coverage numbers (lines, statements, branches) of ONE app from the Super Dashboard, without running tests',
+                description:
+                    'Look up the stored coverage numbers (lines, statements, branches) of ONE app from the Super Dashboard, without running tests',
                 params: {
                     app: { entity: 'app', required: true },
                     metric: { enum: ['lines', 'statements', 'branches', 'all'], default: 'all' }
@@ -86,7 +77,7 @@ function buildHostConfig({ youApps, weApps }) {
             {
                 name: 'get_group_coverage',
                 description:
-                    'Coverage numbers and total lines/statements/branches summed over a group of apps (You, We) or all apps, from the Super Dashboard data',
+                    'Coverage numbers summed over a group of apps (primary, secondary) or all apps, from the Super Dashboard data',
                 params: {
                     group: { entity: 'group', required: false },
                     metric: { enum: ['lines', 'statements', 'branches', 'all'], default: 'all' }
@@ -96,7 +87,7 @@ function buildHostConfig({ youApps, weApps }) {
             {
                 name: 'get_test_totals',
                 description:
-                    'Number of unit tests (passed, failed, total) from the Super Dashboard data for ONE named app, or for a group of apps, or all apps. Use the app param when the user names a single app',
+                    'Number of unit tests (passed, failed, total) from the Super Dashboard data for ONE named app, or for a group of apps, or all apps',
                 params: {
                     app: { entity: 'app', required: false },
                     group: { entity: 'group', required: false }
@@ -105,22 +96,20 @@ function buildHostConfig({ youApps, weApps }) {
             {
                 name: 'get_run_summary',
                 description:
-                    'Status, result or overview of a test run that is ALREADY run or open in a window: how many tests passed/failed/total and the overall coverage of that run (lines, statements, branches, functions). Use for questions like "what is the status of launch pad", "how many tests failed" or "what is the coverage of the run"; does not run tests',
+                    'Status and coverage of a test run that is ALREADY open in a window; does not run tests',
                 params: { app: { entity: 'app', required: false } },
                 answer_template:
                     '{app} ({branch}): {passed} passed, {failed} failed of {total} tests. Run coverage: lines {lines}%, statements {statements}%, branches {branches}%, functions {functions}%.'
             },
             {
                 name: 'get_run_failures',
-                description:
-                    'Which tests are failing, and why, in a test run that is ALREADY run or open in a window. Use for "which test is failing", "why did tests fail", "what failed in pad"; does not run tests',
+                description: 'Which tests are failing in an already-open test run',
                 params: { app: { entity: 'app', required: false } },
                 answer_template: '{app}: {summary}'
             },
             {
                 name: 'get_run_path_coverage',
-                description:
-                    'Total coverage (lines, statements, branches) of the files in an already-run/open test run whose path contains a term, for example "booking" or "src/utils"; sums covered and total over all matching files',
+                description: 'Total coverage for files matching a path term in an open test run',
                 params: {
                     path: { type: 'string', required: true },
                     app: { entity: 'app', required: false }
@@ -130,8 +119,7 @@ function buildHostConfig({ youApps, weApps }) {
             },
             {
                 name: 'get_run_gaps',
-                description:
-                    'Coverage gaps in an already-run/open test run: files with no coverage data, files with 0% line coverage and the lowest-covered files, optionally only files whose path contains a term. Use for "any file missing coverage?"',
+                description: 'Coverage gaps in an open test run, optionally filtered by path',
                 params: {
                     path: { type: 'string', required: false },
                     app: { entity: 'app', required: false }

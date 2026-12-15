@@ -1,5 +1,6 @@
 module.exports = {
     testEnvironment: 'jsdom',
+    setupFiles: ['<rootDir>/src/jestCatalogSetup.js'],
     setupFilesAfterEnv: ['<rootDir>/src/setupTests.js'],
     maxWorkers: '50%',
     testTimeout: 5000,

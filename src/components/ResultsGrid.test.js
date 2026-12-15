@@ -53,7 +53,7 @@ describe('ResultsGrid Component', () => {
     test('displays file count', () => {
         render(<ResultsGrid files={mockFiles} totalFiles={2} />);
 
-        expect(screen.getByText('2 files')).toBeInTheDocument();
+        expect(screen.getByText('2 / 2 files')).toBeInTheDocument();
     });
 
     test('renders empty state when no files', () => {

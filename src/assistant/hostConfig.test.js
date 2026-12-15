@@ -1,19 +1,26 @@
 const { buildHostConfig } = require('./hostConfig');
-const { YOU_APPS, WE_APPS } = require('../data/appsCatalog');
+const { getPrimaryApps, getSecondaryApps } = require('../data/appsCatalog');
 
 describe('buildHostConfig', () => {
-    const cfg = buildHostConfig({ youApps: YOU_APPS, weApps: WE_APPS });
+    const cfg = buildHostConfig({
+        youApps: getPrimaryApps(),
+        weApps: getSecondaryApps(),
+        adminEmail: 'admin@example.com'
+    });
 
-    it('lists every catalog app as an entity', () => {
-        expect(Object.keys(cfg.entities.app)).toHaveLength(YOU_APPS.length + WE_APPS.length);
-        expect(cfg.entities.app.CommonUI).toEqual(expect.arrayContaining(['we common', 'common', 'commonui']));
-        expect(cfg.entities.app.CoreUI).toEqual(expect.arrayContaining(['wecore', 'we core', 'core']));
-        expect(cfg.entities.app.LaunchpadUI).toContain('launchpadui');
-        expect(cfg.entities.app.LaunchpadUI).toEqual(
-            expect.arrayContaining(['launch pad', 'pad', 'youlaunchpad', 'Exampledrtportalslaunchpadui', 'portalslaunchpadui'])
+    it('lists every catalog app as an entity with repo-derived aliases', () => {
+        expect(Object.keys(cfg.entities.app)).toHaveLength(getPrimaryApps().length + getSecondaryApps().length);
+        expect(cfg.entities.app.ExampleCommon).toEqual(
+            expect.arrayContaining(['examplecommon', 'example-common-ui'])
         );
-        expect(cfg.entities.app.CoreUI).toEqual(expect.arrayContaining(['wecoreui', 'Exampledrtcoreui']));
-        expect(cfg.entities.group).toEqual({ you: ['you apps', 'you group'], we: ['we apps', 'we group'] });
+        expect(cfg.entities.app.ExampleCore).toEqual(expect.arrayContaining(['examplecore', 'example-core-ui']));
+        expect(cfg.entities.app.ExampleLaunchpad).toEqual(
+            expect.arrayContaining(['examplelaunchpad', 'example-launchpad-ui'])
+        );
+        expect(cfg.entities.group).toEqual({
+            primary: ['primary apps', 'primary group', 'applications'],
+            secondary: ['secondary apps', 'secondary group', 'libraries']
+        });
     });
 
     it('defines get_group_coverage', () => {
@@ -52,8 +59,9 @@ describe('buildHostConfig', () => {
     });
 
     it('has assistant name and scope_message', () => {
+        expect(cfg.assistant.name).toBe('Code Coverage Lens Assistant');
         expect(cfg.assistant.scope_message).toBe(
-            'I can run unit tests and answer coverage questions for You/We apps and for test runs you have open. For complex questions, please ask your administrator (amir.khan@CodeCoverageLens.com).'
+            'I can run unit tests and answer coverage questions for apps in your catalog and for test runs you have open. For complex questions, please ask your administrator (admin@example.com).'
         );
     });
 

@@ -38,17 +38,17 @@ describe('repoCommandLogger', () => {
 
     test('creates new log file on first write', () => {
         logRepoCommand({
-            repoName: 'ExampleDRTCoreUI',
+            repoName: 'example-core-ui',
             commandType: 'git',
             command: 'git fetch origin',
-            cwd: 'D:/unittest/ExampleDRTCoreUI',
+            cwd: 'D:/unittest/example-core-ui',
             success: true,
             exitCode: 0,
             stdout: 'ok',
             stderr: ''
         });
 
-        const logPath = getRepoLogFilePath('ExampleDRTCoreUI');
+        const logPath = getRepoLogFilePath('example-core-ui');
         expect(fs.existsSync(logPath)).toBe(true);
         const content = fs.readFileSync(logPath, 'utf8');
         expect(content).toContain('git fetch origin');
@@ -79,8 +79,8 @@ describe('repoCommandLogger', () => {
     });
 
     test('beginRepoLogSession writes session header', () => {
-        beginRepoLogSession('CoreUI', { operation: 'cloneAndTest', branch: 'develop' });
-        const content = fs.readFileSync(getRepoLogFilePath('CoreUI'), 'utf8');
+        beginRepoLogSession('ExampleCore', { operation: 'cloneAndTest', branch: 'develop' });
+        const content = fs.readFileSync(getRepoLogFilePath('ExampleCore'), 'utf8');
         expect(content).toContain('SESSION START');
         expect(content).toContain('cloneAndTest');
     });

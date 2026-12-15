@@ -27,7 +27,7 @@ function getLogsDirectory() {
     // Packaged app: __dirname is under app.asar (a file). mkdir on app.asar/logs → ENOTDIR.
     if (isInsideAppAsar(projectLogs) || isInsideAppAsar(__dirname)) {
         const os = require('os');
-        return path.join(os.homedir(), 'CodeCoverageLens-lens', 'logs');
+        return path.join(os.homedir(), 'code-coverage-lens', 'logs');
     }
     return projectLogs;
 }

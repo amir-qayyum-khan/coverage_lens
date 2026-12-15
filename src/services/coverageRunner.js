@@ -540,11 +540,11 @@ async function ensureNodeModules(projectRoot) {
 }
 
 /**
- * Resolve Example UI clone root from a Jest package root (e.g. …/ExampleDRTCoreUI/source).
+ * Resolve workspace UI clone root from a Jest package root (e.g. nested `source/` package layouts).
  * @param {string} projectRoot
  * @returns {string}
  */
-function resolveExampleCloneRoot(projectRoot) {
+function resolveWorkspaceCloneRoot(projectRoot) {
     if (path.basename(projectRoot) === 'source') {
         return path.dirname(projectRoot);
     }
@@ -597,16 +597,13 @@ async function runCoverage(folderPath, options = {}) {
     }
 
     let junctionSetup = null;
-    const cloneRoot = resolveExampleCloneRoot(projectRoot);
-    const {
-        isExampleUIClone,
-        setupExampleUIJunctions
-    } = require('./ExampleJunctionSetup');
+    const cloneRoot = resolveWorkspaceCloneRoot(projectRoot);
+    const { isWorkspaceUIClone, setupWorkspaceUIJunctions } = require('./workspaceJunctionSetup');
     const { runGitCommand } = require('./gitOperations');
 
-    if (process.platform === 'win32' && isExampleUIClone(cloneRoot)) {
+    if (process.platform === 'win32' && isWorkspaceUIClone(cloneRoot)) {
         const uiBranch = await readCloneBranch(cloneRoot, runGitCommand);
-        junctionSetup = await setupExampleUIJunctions(cloneRoot, {
+        junctionSetup = await setupWorkspaceUIJunctions(cloneRoot, {
             branch: uiBranch,
             runGitCommand,
             logRepoName: path.basename(cloneRoot)
@@ -651,7 +648,7 @@ async function runCoverage(folderPath, options = {}) {
         jestRoot: projectRoot,
         jestConfigPath: configPath,
         finalCoverageDir,
-        logRepoName: path.basename(resolveExampleCloneRoot(projectRoot)),
+        logRepoName: path.basename(resolveWorkspaceCloneRoot(projectRoot)),
         targetAnalysisPath,
         sourceFileCount: sourceFiles.length
     });

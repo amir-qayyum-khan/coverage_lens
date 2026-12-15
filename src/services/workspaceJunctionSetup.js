@@ -3,85 +3,72 @@ const path = require('path');
 const {
     buildJunctionsByRepoFolder,
     buildSourceRootByRepoFolder,
+    getJunctionCoreLinkNames,
+    getJunctionStandardLinkNames,
     normalizeAppJunctions,
-    repoFolderKeyFromUrl,
-    JUNCTIONS_CORE,
-    JUNCTIONS_STANDARD
+    repoFolderKeyFromUrl
 } = require('../data/appsCatalog');
+const { getAppsConfig } = require('../data/appsConfigLoader');
 const { beginRepoLogSession, logRepoCommand } = require('../utils/repoCommandLogger');
 
-/** Derived labels for callers/tests: core = includes we-track; standard = we-common + we-framework. */
+/** Derived labels for callers/tests: core = full link set; standard = default pair. */
 const JUNCTION_PROFILE_CORE = 'core';
 const JUNCTION_PROFILE_STANDARD = 'standard';
 
-/** Registry of all known junction link specs. */
-const Example_JUNCTION_SPECS = [
-    {
-        linkName: 'we-common',
-        repoName: 'ExampleDRTCommonUI',
-        targetSubPath: ['source', 'src']
-    },
-    {
-        linkName: 'we-framework',
-        repoName: 'ExampleFrameworkUI',
-        targetSubPath: ['source', 'src']
-    },
-    {
-        linkName: 'we-track',
-        repoName: 'ExampleDRTWeTrackUI',
-        targetSubPath: ['src']
-    }
-];
+function getJunctionConfig() {
+    return getAppsConfig().junction;
+}
 
-const Example_JUNCTION_SPECS_STANDARD = Example_JUNCTION_SPECS.filter(
-    (s) => s.linkName === 'we-common' || s.linkName === 'we-framework'
-);
+function getWorkspaceJunctionSpecs() {
+    return getJunctionConfig().specs.map((spec) => ({ ...spec }));
+}
 
-const JUNCTION_SPEC_BY_LINK_NAME = Object.fromEntries(
-    Example_JUNCTION_SPECS.map((spec) => [spec.linkName, spec])
-);
+function getJunctionSpecByLinkName() {
+    return Object.fromEntries(getWorkspaceJunctionSpecs().map((spec) => [spec.linkName, spec]));
+}
 
-const DEFAULT_GITEA_SSH_BASE = 'gitea@git.example.com:Example';
-const CORE_UI_REPO_BASENAME = 'ExampleDRTCoreUI';
+function getGitSshFallbackBase() {
+    return getJunctionConfig().gitSshFallbackBase || '';
+}
 
-/**
- * Fixed branch for a sibling when the UI repo uses developV2 (Framework has no developV2).
- * null = follow the active UI branch.
- */
-const SIBLING_BRANCH_BY_REPO = {
-    ExampleFrameworkUI: 'develop',
-    ExampleDRTWeTrackUI: 'develop-we'
-};
+function getPrimaryWorkspaceRepoFolder() {
+    return getJunctionConfig().primaryWorkspaceRepoFolder || '';
+}
 
-/** Ordered fallbacks when the preferred branch is missing on the remote. */
-const SIBLING_BRANCH_FALLBACKS = ['developV2', 'develop-we', 'develop'];
+function getSiblingBranchByRepo() {
+    return getJunctionConfig().siblingBranchByRepo || {};
+}
 
-/** Sibling repos that supply junction targets — clones of these do not need junction setup. */
-const JUNCTION_SOURCE_REPO_FOLDERS = new Set([
-    'ExampleDRTCommonUI',
-    'ExampleFrameworkUI',
-    'ExampleDRTWeTrackUI'
-]);
+function getSiblingBranchFallbacks() {
+    return getJunctionConfig().siblingBranchFallbacks || [];
+}
 
-/** Catalog folder → configured junction link names. */
-const JUNCTIONS_BY_REPO_FOLDER = buildJunctionsByRepoFolder();
+function getJunctionSourceRepoFolders() {
+    return new Set(getJunctionConfig().junctionSourceRepoFolders || []);
+}
 
-/** Catalog folder → relative source root override (e.g. DriverCom → source/UI/src). */
-const SOURCE_ROOT_BY_REPO_FOLDER = buildSourceRootByRepoFolder();
+function getJunctionsByRepoFolder() {
+    return buildJunctionsByRepoFolder();
+}
+
+function getSourceRootByRepoFolder() {
+    return buildSourceRootByRepoFolder();
+}
 
 /**
- * Legacy profile map derived from catalog junctions (core if we-track, else standard).
+ * Legacy profile map derived from catalog junctions (core if core-only link present, else standard).
  * @returns {Record<string, 'core'|'standard'>}
  */
-function buildJunctionProfileByRepoFolder() {
+function getJunctionProfileByRepoFolder() {
     const map = {};
-    for (const [folder, links] of Object.entries(JUNCTIONS_BY_REPO_FOLDER)) {
-        map[folder] = links.includes('we-track') ? JUNCTION_PROFILE_CORE : JUNCTION_PROFILE_STANDARD;
+    const coreExtra = getJunctionCoreLinkNames().filter((n) => !getJunctionStandardLinkNames().includes(n));
+    const coreMarker = coreExtra[0];
+    for (const [folder, links] of Object.entries(getJunctionsByRepoFolder())) {
+        map[folder] =
+            coreMarker && links.includes(coreMarker) ? JUNCTION_PROFILE_CORE : JUNCTION_PROFILE_STANDARD;
     }
     return map;
 }
-
-const JUNCTION_PROFILE_BY_REPO_FOLDER = buildJunctionProfileByRepoFolder();
 
 /**
  * Junction link specs for an ordered list of link names.
@@ -90,8 +77,9 @@ const JUNCTION_PROFILE_BY_REPO_FOLDER = buildJunctionProfileByRepoFolder();
  */
 function getJunctionSpecsForLinks(linkNames) {
     const names = normalizeAppJunctions(linkNames);
+    const byName = getJunctionSpecByLinkName();
     return names
-        .map((name) => JUNCTION_SPEC_BY_LINK_NAME[name])
+        .map((name) => byName[name])
         .filter(Boolean)
         .map((spec) => ({ ...spec }));
 }
@@ -102,16 +90,17 @@ function getJunctionSpecsForLinks(linkNames) {
  * @returns {{ linkName: string, repoName: string, targetSubPath: string[] }[]}
  */
 function getJunctionSpecsForProfile(profile) {
-    const links = profile === JUNCTION_PROFILE_CORE ? JUNCTIONS_CORE : JUNCTIONS_STANDARD;
+    const links =
+        profile === JUNCTION_PROFILE_CORE ? getJunctionCoreLinkNames() : getJunctionStandardLinkNames();
     return getJunctionSpecsForLinks(links);
 }
 
 /**
- * Return the three sibling repo definitions for Example Core UI junction setup.
+ * Return sibling repo definitions for catalog "core" junction profile.
  * @returns {{ linkName: string, repoName: string, targetSubPath: string[] }[]}
  */
-function getExampleSiblingRepos() {
-    return getJunctionSpecsForLinks(JUNCTIONS_CORE);
+function getWorkspaceSiblingRepos() {
+    return getJunctionSpecsForLinks(getJunctionCoreLinkNames());
 }
 
 /**
@@ -122,19 +111,21 @@ function getExampleSiblingRepos() {
  */
 function getConfiguredJunctionLinkNames(clonePath, repoUrl = null) {
     const base = path.basename(clonePath);
-    if (JUNCTIONS_BY_REPO_FOLDER[base]) {
-        return [...JUNCTIONS_BY_REPO_FOLDER[base]];
+    const byFolder = getJunctionsByRepoFolder();
+    if (byFolder[base]) {
+        return [...byFolder[base]];
     }
 
     if (repoUrl) {
         const fromUrl = repoFolderKeyFromUrl(repoUrl);
-        if (fromUrl && JUNCTIONS_BY_REPO_FOLDER[fromUrl]) {
-            return [...JUNCTIONS_BY_REPO_FOLDER[fromUrl]];
+        if (fromUrl && byFolder[fromUrl]) {
+            return [...byFolder[fromUrl]];
         }
     }
 
-    if (base.toLowerCase().includes('Exampledrtcoreui')) {
-        return [...JUNCTIONS_CORE];
+    const pattern = getJunctionConfig().workspaceRepoFolderPattern;
+    if (pattern && base.toLowerCase().includes(pattern)) {
+        return [...getJunctionCoreLinkNames()];
     }
 
     const jestConfigCandidates = [
@@ -149,14 +140,16 @@ function getConfiguredJunctionLinkNames(clonePath, repoUrl = null) {
 
     try {
         const ignoreText = fs.readFileSync(gitignore, 'utf8');
-        if (!/we-common/i.test(ignoreText)) {
+        const standardLinks = getJunctionStandardLinkNames();
+        const mentionsLink = standardLinks.some((link) => ignoreText.includes(link));
+        if (!mentionsLink) {
             return [];
         }
     } catch {
         return [];
     }
 
-    return [...JUNCTIONS_STANDARD];
+    return [...getJunctionStandardLinkNames()];
 }
 
 /**
@@ -165,12 +158,14 @@ function getConfiguredJunctionLinkNames(clonePath, repoUrl = null) {
  * @param {string|null} [repoUrl]
  * @returns {'core'|'standard'|null}
  */
-function getExampleJunctionProfile(clonePath, repoUrl = null) {
+function getWorkspaceJunctionProfile(clonePath, repoUrl = null) {
     const links = getConfiguredJunctionLinkNames(clonePath, repoUrl);
     if (links.length === 0) {
         return null;
     }
-    return links.includes('we-track') ? JUNCTION_PROFILE_CORE : JUNCTION_PROFILE_STANDARD;
+    const coreExtra = getJunctionCoreLinkNames().filter((n) => !getJunctionStandardLinkNames().includes(n));
+    const coreMarker = coreExtra[0];
+    return coreMarker && links.includes(coreMarker) ? JUNCTION_PROFILE_CORE : JUNCTION_PROFILE_STANDARD;
 }
 
 /**
@@ -194,19 +189,19 @@ function buildAuthenticatedRepoUrl(repoUrl, credentials) {
 }
 
 /**
- * Derive sibling repo clone URL from Example UI origin or fallback SSH pattern.
+ * Derive sibling repo clone URL from the UI clone origin or fallback SSH pattern.
  * @param {string} originUrl - git remote origin URL
- * @param {string} siblingRepoName - e.g. ExampleDRTCommonUI
+ * @param {string} siblingRepoName - catalog junction spec repoName
  * @returns {string}
  */
 function deriveSiblingRepoUrl(originUrl, siblingRepoName) {
     if (!originUrl || typeof originUrl !== 'string') {
-        return `${DEFAULT_GITEA_SSH_BASE}/${siblingRepoName}.git`;
+        return `${getGitSshFallbackBase()}/${siblingRepoName}.git`;
     }
 
     const trimmed = originUrl.trim();
 
-    // SSH: host:org/ExampleDRTYouBookUI.git -> host:org/Sibling.git
+    // SSH: host:org/parent-ui-repo.git -> host:org/Sibling.git
     const sshMatch = trimmed.match(/^([^:]+:[^/]+\/)([^/]+?)(\.git)?$/i);
     if (sshMatch) {
         return `${sshMatch[1]}${siblingRepoName}.git`;
@@ -229,8 +224,9 @@ function deriveSiblingRepoUrl(originUrl, siblingRepoName) {
         return trimmed.replace(repoFileMatch[1], siblingRepoName);
     }
 
-    if (trimmed.includes(CORE_UI_REPO_BASENAME)) {
-        return trimmed.replace(CORE_UI_REPO_BASENAME, siblingRepoName);
+    const primaryFolder = getPrimaryWorkspaceRepoFolder();
+    if (primaryFolder && trimmed.includes(primaryFolder)) {
+        return trimmed.replace(primaryFolder, siblingRepoName);
     }
 
     return `${DEFAULT_GITEA_SSH_BASE}/${siblingRepoName}.git`;
@@ -251,34 +247,37 @@ async function readOriginUrl(clonePath, runGitCommand) {
 }
 
 /**
- * True when this clone should receive Example UI junction links.
+ * True when this clone should receive workspace junction links.
  * @param {string} clonePath
  * @param {string|null} [repoUrl]
  * @returns {boolean}
  */
-function isExampleUIClone(clonePath, repoUrl = null) {
+function isWorkspaceUIClone(clonePath, repoUrl = null) {
     return getConfiguredJunctionLinkNames(clonePath, repoUrl).length > 0;
 }
 
 /**
- * True when this clone is Example Core UI (junctions include we-track).
+ * True when this clone uses the catalog core junction profile (includes lib-track).
  * @param {string} clonePath
  * @param {string|null} [repoUrl]
  * @returns {boolean}
  */
-function isExampleCoreUIClone(clonePath, repoUrl = null) {
-    return getConfiguredJunctionLinkNames(clonePath, repoUrl).includes('we-track');
+function isWorkspaceCatalogCoreClone(clonePath, repoUrl = null) {
+    const links = getConfiguredJunctionLinkNames(clonePath, repoUrl);
+    const coreExtra = getJunctionCoreLinkNames().filter((n) => !getJunctionStandardLinkNames().includes(n));
+    const coreMarker = coreExtra[0];
+    return coreMarker ? links.includes(coreMarker) : false;
 }
 
 /**
- * Resolve app source dir under a Example UI clone.
- * Prefers catalog sourceRoot (e.g. DriverCom source/UI/src, YouDrive `components`), then source/src, source/UI/src, or src.
+ * Resolve app source dir under a workspace UI clone.
+ * Prefers catalog sourceRoot (e.g. nested source/UI/src or `components`), then source/src, source/UI/src, or src.
  * @param {string} clonePath
  * @returns {string|null}
  */
-function resolveExampleSrcDir(clonePath) {
+function resolveWorkspaceSrcDir(clonePath) {
     const folder = path.basename(clonePath);
-    const catalogRel = SOURCE_ROOT_BY_REPO_FOLDER[folder];
+    const catalogRel = getSourceRootByRepoFolder()[folder];
     if (catalogRel) {
         const catalogPath =
             catalogRel === '.' ? path.resolve(clonePath) : path.join(clonePath, ...catalogRel.split('/'));
@@ -397,15 +396,15 @@ function createJunction(linkPath, targetPath) {
 
 /**
  * Build ordered branch candidates for a sibling repo (deduplicated).
- * @param {string} uiBranch - Active Example UI branch
+ * @param {string} uiBranch - Active UI clone branch
  * @param {string} repoName - Sibling repo folder name
  * @returns {string[]}
  */
 function resolveSiblingBranchCandidates(uiBranch, repoName) {
     const ui = (uiBranch || 'develop').trim();
-    const fixed = SIBLING_BRANCH_BY_REPO[repoName];
+    const fixed = getSiblingBranchByRepo()[repoName];
     const primary = fixed || ui;
-    const ordered = [primary, ui, ...SIBLING_BRANCH_FALLBACKS];
+    const ordered = [primary, ui, ...getSiblingBranchFallbacks()];
     return [...new Set(ordered.filter(Boolean))];
 }
 
@@ -578,10 +577,10 @@ function removeJunction(linkPath) {
 }
 
 /**
- * Set up Example UI junctions under source/src or src (catalog-driven link names).
+ * Set up workspace UI junctions under source/src or src (catalog-driven link names).
  * Clones missing sibling repos beside the UI clone when needed.
  *
- * @param {string} clonePath - Example UI repository root
+ * @param {string} clonePath - UI repository root
  * @param {object} options
  * @param {{ username?: string, token?: string }|null} [options.credentials]
  * @param {string} [options.branch='develop'] - Branch for sibling repos
@@ -591,7 +590,7 @@ function removeJunction(linkPath) {
  * @param {string} [options.logRepoName] - Display name for repo command log
  * @returns {Promise<{ success: boolean, skipped: boolean, message: string, profile: string|null, links: object[], warnings: string[] }>}
  */
-async function setupExampleUIJunctions(clonePath, options = {}) {
+async function setupWorkspaceUIJunctions(clonePath, options = {}) {
     const {
         credentials = null,
         branch = 'develop',
@@ -606,7 +605,7 @@ async function setupExampleUIJunctions(clonePath, options = {}) {
     const siblingBranches = [];
 
     const linkNames = getConfiguredJunctionLinkNames(clonePath, repoUrl);
-    const profile = getExampleJunctionProfile(clonePath, repoUrl);
+    const profile = getWorkspaceJunctionProfile(clonePath, repoUrl);
 
     if (linkNames.length === 0) {
         return {
@@ -644,12 +643,12 @@ async function setupExampleUIJunctions(clonePath, options = {}) {
         };
     }
 
-    const srcDir = resolveExampleSrcDir(clonePath);
+    const srcDir = resolveWorkspaceSrcDir(clonePath);
     if (!srcDir) {
         return {
             success: false,
             skipped: false,
-            message: 'source/src, source/UI/src, or src not found under Example UI clone',
+            message: 'source/src, source/UI/src, or src not found under UI clone',
             profile,
             links,
             warnings,
@@ -664,7 +663,7 @@ async function setupExampleUIJunctions(clonePath, options = {}) {
 
     const uiLog = uiLogName || path.basename(clonePath);
     beginRepoLogSession(uiLog, {
-        operation: 'setupExampleUIJunctions',
+        operation: 'setupWorkspaceUIJunctions',
         profile,
         junctions: linkNames,
         branch,
@@ -800,10 +799,10 @@ async function setupExampleUIJunctions(clonePath, options = {}) {
         success: allOk || (anyOk && failedRequired === 0),
         skipped: false,
         message: allOk
-            ? 'Example junction links ready'
+            ? 'Workspace junction links ready'
             : anyOk
-              ? 'Example junction links partially configured'
-              : 'Example junction setup failed',
+              ? 'Workspace junction links partially configured'
+              : 'Workspace junction setup failed',
         profile,
         links,
         warnings,
@@ -813,37 +812,36 @@ async function setupExampleUIJunctions(clonePath, options = {}) {
     };
 }
 
-/** @deprecated Use setupExampleUIJunctions */
-const setupExampleCoreUIJunctions = setupExampleUIJunctions;
+/** @deprecated Use setupWorkspaceUIJunctions */
+const setupWorkspaceCatalogCoreJunctions = setupWorkspaceUIJunctions;
 
 module.exports = {
     JUNCTION_PROFILE_CORE,
     JUNCTION_PROFILE_STANDARD,
-    Example_JUNCTION_SPECS,
-    Example_JUNCTION_SPECS_STANDARD,
-    JUNCTION_SPEC_BY_LINK_NAME,
-    JUNCTIONS_BY_REPO_FOLDER,
-    JUNCTION_PROFILE_BY_REPO_FOLDER,
-    JUNCTION_SOURCE_REPO_FOLDERS,
-    SIBLING_BRANCH_BY_REPO,
-    SIBLING_BRANCH_FALLBACKS,
+    getWorkspaceJunctionSpecs,
+    getJunctionSpecByLinkName,
+    getJunctionsByRepoFolder,
+    getJunctionProfileByRepoFolder,
+    getJunctionSourceRepoFolders,
+    getSiblingBranchByRepo,
+    getSiblingBranchFallbacks,
     getJunctionSpecsForLinks,
     getJunctionSpecsForProfile,
     getConfiguredJunctionLinkNames,
-    getExampleJunctionProfile,
-    getExampleSiblingRepos,
+    getWorkspaceJunctionProfile,
+    getWorkspaceSiblingRepos,
     buildAuthenticatedRepoUrl,
     deriveSiblingRepoUrl,
     resolveSiblingBranch,
     resolveSiblingBranchCandidates,
     readSiblingRepoGitState,
-    isExampleUIClone,
-    isExampleCoreUIClone,
-    resolveExampleSrcDir,
+    isWorkspaceUIClone,
+    isWorkspaceCatalogCoreClone,
+    resolveWorkspaceSrcDir,
     junctionPointsToTarget,
     createJunction,
     removeJunction,
     ensureSiblingRepo,
-    setupExampleUIJunctions,
-    setupExampleCoreUIJunctions
+    setupWorkspaceUIJunctions,
+    setupWorkspaceCatalogCoreJunctions
 };

@@ -23,7 +23,7 @@ const JEST_SOURCE_SCOPE_BY_REPO_FOLDER = buildJestSourceScopeByRepoFolder();
 
 /**
  * Absolute Jest coverage/test scope when the catalog opts this clone into source-root scoping.
- * Looked up from clone folder name (not jestRoot) so CoreUI `source/` is not treated as YouDrive.
+ * Looked up from clone folder name (not jestRoot) so ExampleCore `source/` is not treated as YouDrive.
  * @param {string} clonePath
  * @returns {string|null}
  */
@@ -162,7 +162,7 @@ function runGitCommand(args, cwd, timeout = 120000, options = {}) {
 async function cloneAndTest(repoUrl, targetDir, onProgress, credentials, branch, progressKey, options = {}) {
     const repoName = path.basename(repoUrl, '.git');
     const clonePath = path.join(targetDir, repoName);
-    // Dashboard keys status by app.name; URL basename (e.g. ExampleDRTCoreUI) would never match "CoreUI".
+    // Dashboard keys status by app.name; URL basename would not match catalog display names.
     const progressRepoName = progressKey || repoName;
 
     const sendProgress = (stage, message, percent) => {
@@ -289,9 +289,9 @@ async function cloneAndTest(repoUrl, targetDir, onProgress, credentials, branch,
 
         sendProgress('checkout', `Checked out and updated ${activeBranch}`, 55);
 
-        // Step 5: Example UI — junctions to we-common, we-framework (and we-track for CoreUI)
-        const { setupExampleUIJunctions } = require('./ExampleJunctionSetup');
-        const junctionResult = await setupExampleUIJunctions(clonePath, {
+        // Step 5: workspace UI — catalog junctions (lib-common, lib-framework, lib-track for core apps)
+        const { setupWorkspaceUIJunctions } = require('./workspaceJunctionSetup');
+        const junctionResult = await setupWorkspaceUIJunctions(clonePath, {
             credentials,
             branch: activeBranch,
             repoUrl,
@@ -379,7 +379,7 @@ async function cloneAndTest(repoUrl, targetDir, onProgress, credentials, branch,
 }
 
 /**
- * Prefer Node 18 from nvm4w on Windows (Example Jest suites target Node 18; Node 22 can crash workers before coverage flush).
+ * Prefer Node 18 from nvm4w on Windows (some Jest suites target Node 18; Node 22 can crash workers before coverage flush).
  * @returns {string}
  */
 function resolveNodeExecutable() {
@@ -539,7 +539,7 @@ async function runTests(clonePath, sendProgress, branch) {
     ensureGitignoredConfigStubs(jestRoot);
 
     // YouDrive/YouTravel only: union allowlist with sourceRoot globs. Other apps keep their Jest collectCoverageFrom.
-    // Skip require when jest.config.full-coverage.js is used (CoreUI): we never rename jest.config.js
+    // Skip require when jest.config.full-coverage.js is used (ExampleCore): we never rename jest.config.js
     // to .original, and the temp wrapper that consumes this list is not written.
     const flaggedScopePath = resolveFlaggedJestScopePath(clonePath);
     const flaggedScopeRel = flaggedScopePath ? relativeToProject(jestRoot, flaggedScopePath) : '';
@@ -793,8 +793,10 @@ async function pushCoverageReport(clonePath, branch, credentials) {
     const emailCheck = await runGitCommand(['config', 'user.email'], clonePath);
     if (!emailCheck.success || !emailCheck.stdout) {
         console.log('[GitPush] Setting local git identity...');
-        await runGitCommand(['config', 'user.email', 'lens-auto-reporter@example.com'], clonePath);
-        await runGitCommand(['config', 'user.name', 'CodeCoverageLens Lens Reporter'], clonePath);
+        const { getAppsConfig } = require('../data/appsConfigLoader');
+        const integrations = getAppsConfig().integrations;
+        await runGitCommand(['config', 'user.email', integrations.gitReporterEmail], clonePath);
+        await runGitCommand(['config', 'user.name', integrations.gitReporterName], clonePath);
     }
 
     // Verify the coverage file exists before staging

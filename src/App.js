@@ -344,8 +344,8 @@ function App() {
             {view !== 'detached' && (
                 <header className="main-header">
                     <div className="header-left">
-                        <img src={logo} alt="CodeCoverageLens Lens" className="app-logo" />
-                        <h1 className="app-title">CodeCoverageLens Lens</h1>
+                        <img src={logo} alt="Code Coverage Lens" className="app-logo" />
+                        <h1 className="app-title">Code Coverage Lens</h1>
                     </div>
                     <nav className="main-nav">
                         <button
@@ -429,11 +429,11 @@ function App() {
                         ) : (
                             <div className="empty-state fade-in">
                                 <div className="empty-state-logo-container">
-                                    <img src={logo} alt="CodeCoverageLens Logo" className="empty-state-logo" />
+                                    <img src={logo} alt="Code Coverage Lens" className="empty-state-logo" />
                                 </div>
                                 <h2 className="empty-state-title">No folder selected</h2>
                                 <p className="empty-state-text">
-                                    Select a folder to analyze its JavaScript files for code metrics and test coverage using CodeCoverageLens Lens.
+                                    Select a folder to analyze its JavaScript files for code metrics and test coverage using Code Coverage Lens.
                                 </p>
                             </div>
                         )}

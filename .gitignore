@@ -4,3 +4,6 @@ dist
 dist_electron
 logs
 logs/*
+coverage/
+/apps.config.json
+*.log

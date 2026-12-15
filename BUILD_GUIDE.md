@@ -1,37 +1,33 @@
-# Build Guide - CodeCoverageLens Lens
+# Build Guide — Code Coverage Lens
 
-This guide explains how to package the CodeCoverageLens Lens application into a standalone Windows executable.
+This guide explains how to package Code Coverage Lens into a standalone Windows executable.
 
 ## Prerequisites
-- Node.js and npm installed.
-- All dependencies installed (`npm install`).
 
-## Build Process
+1. Configure the apps catalog (optional for a generic demo build; required for dashboard features). See **Configuration paths** below.
+2. Install dependencies: `npm install`
+3. Build the renderer: `npm run build`
 
-### 1. Build the Application
-To generate the standalone executable, run the following command in the project root:
+## Create portable EXE
 
 ```bash
 npm run dist
 ```
 
-This command will:
-1. Run `webpack` to bundle the React frontend into the `dist/` folder.
-2. Use `electron-builder` to package the application into a portable `.exe`.
+Find the portable executable under `dist_electron/` (name includes the version from `package.json`).
 
-### 2. Locate the Executable
-Once the build is complete, you can find the executable in the following directory:
+## Configuration paths
 
-`d:\work\Example\code-analyzer\dist_electron\`
+At startup the main process looks for `apps.config.json` in this order (first readable file wins):
 
-The file will be named `Code Analyzer 1.0.0.exe` (or similar).
+1. **Electron userData** — `app.getPath('userData')/apps.config.json` (good for per-user installs)
+2. **Next to the executable** — same directory as `app.getPath('exe')`
+3. **Packaged resources** — `process.resourcesPath/apps.config.json` and `app.asar.unpacked/apps.config.json`
+4. **Development** — project root next to `main.js` (`__dirname/apps.config.json`)
 
-## Distribution
-The generated `.exe` is **portable**. This means:
-- You can move it to any folder on your computer.
-- You can share it with others, and they can run it without installing Node.js or any other dependencies.
-- It does not require an installer.
+Copy `apps.config.example.json` as a starting point. The file is gitignored at the repository root only (`/apps.config.json`).
 
-## Development Notes
-- If you make changes to the code, you must run `npm run build` or `npm run dist` again to see those changes in the executable.
-- For active development with hot-reloading (in the Electron window), use `npm start`.
+## Build metadata
+
+- `build.appId`: `com.amirqayyumkhan.codecoveragelens`
+- `build.productName`: `Code Coverage Lens`

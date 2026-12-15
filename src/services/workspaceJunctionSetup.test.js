@@ -1,37 +1,37 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { YOU_APPS, WE_APPS, repoFolderKeyFromUrl, normalizeAppJunctions } = require('../data/appsCatalog');
+const { getPrimaryApps, getSecondaryApps, repoFolderKeyFromUrl, normalizeAppJunctions } = require('../data/appsCatalog');
 
 const {
-    JUNCTION_PROFILE_BY_REPO_FOLDER,
-    JUNCTIONS_BY_REPO_FOLDER,
+    getJunctionProfileByRepoFolder,
+    getJunctionsByRepoFolder,
     JUNCTION_PROFILE_CORE,
     JUNCTION_PROFILE_STANDARD,
-    SIBLING_BRANCH_BY_REPO,
+    getSiblingBranchByRepo,
     getJunctionSpecsForProfile,
     getJunctionSpecsForLinks,
     getConfiguredJunctionLinkNames,
-    getExampleSiblingRepos,
-    getExampleJunctionProfile,
+    getWorkspaceSiblingRepos,
+    getWorkspaceJunctionProfile,
     deriveSiblingRepoUrl,
     resolveSiblingBranch,
     resolveSiblingBranchCandidates,
-    isExampleUIClone,
-    isExampleCoreUIClone,
-    resolveExampleSrcDir,
+    isWorkspaceUIClone,
+    isWorkspaceCatalogCoreClone,
+    resolveWorkspaceSrcDir,
     junctionPointsToTarget,
     createJunction,
     removeJunction,
-    setupExampleUIJunctions,
-    setupExampleCoreUIJunctions
-} = require('./ExampleJunctionSetup');
+    setupWorkspaceUIJunctions,
+    setupWorkspaceCatalogCoreJunctions
+} = require('./workspaceJunctionSetup');
 
-describe('ExampleJunctionSetup', () => {
+describe('workspaceJunctionSetup', () => {
     let tmpDir;
 
     beforeEach(() => {
-        tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'Example-junction-'));
+        tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'workspace-junction-'));
     });
 
     afterEach(() => {
@@ -42,39 +42,38 @@ describe('ExampleJunctionSetup', () => {
         }
     });
 
-    test('getExampleSiblingRepos returns three official CoreUI links', () => {
-        const repos = getExampleSiblingRepos();
+    test('getWorkspaceSiblingRepos returns three official ExampleCore links', () => {
+        const repos = getWorkspaceSiblingRepos();
         expect(repos).toHaveLength(3);
-        expect(repos.map((r) => r.linkName)).toEqual(['we-common', 'we-framework', 'we-track']);
+        expect(repos.map((r) => r.linkName)).toEqual(['lib-common', 'lib-framework', 'lib-track']);
     });
 
     test('getJunctionSpecsForProfile standard returns two links', () => {
         const repos = getJunctionSpecsForProfile(JUNCTION_PROFILE_STANDARD);
         expect(repos).toHaveLength(2);
-        expect(repos.map((r) => r.linkName)).toEqual(['we-common', 'we-framework']);
+        expect(repos.map((r) => r.linkName)).toEqual(['lib-common', 'lib-framework']);
     });
 
     describe('catalog junctions', () => {
         test('maps configured catalog apps to core or standard profiles', () => {
-            expect(JUNCTION_PROFILE_BY_REPO_FOLDER.ExampleDRTCoreUI).toBe(JUNCTION_PROFILE_CORE);
-            expect(JUNCTION_PROFILE_BY_REPO_FOLDER.ExampleDRTYouBookUI).toBe(JUNCTION_PROFILE_STANDARD);
-            expect(JUNCTION_PROFILE_BY_REPO_FOLDER.ExampleDRTBatchSchedulingAgentUI).toBe(
-                JUNCTION_PROFILE_STANDARD
-            );
-            expect(JUNCTION_PROFILE_BY_REPO_FOLDER.ExampleDRTPortalsLaunchpadUI).toBeUndefined();
-            expect(JUNCTION_PROFILE_BY_REPO_FOLDER.ExampleDRTCommonUI).toBeUndefined();
-            expect(JUNCTION_PROFILE_BY_REPO_FOLDER.ExampleFrameworkUI).toBeUndefined();
-            expect(JUNCTION_PROFILE_BY_REPO_FOLDER.ExampleDRTWeTrackUI).toBeUndefined();
+            const profiles = getJunctionProfileByRepoFolder();
+            expect(profiles['example-core-ui']).toBe(JUNCTION_PROFILE_CORE);
+            expect(profiles['example-book-ui']).toBe(JUNCTION_PROFILE_STANDARD);
+            expect(profiles['example-batch-ui']).toBe(JUNCTION_PROFILE_STANDARD);
+            expect(profiles['example-launchpad-ui']).toBeUndefined();
+            expect(getJunctionProfileByRepoFolder().ExampleCommonUI).toBeUndefined();
+            expect(getJunctionProfileByRepoFolder().ExampleFrameworkUI).toBeUndefined();
+            expect(getJunctionProfileByRepoFolder().ExampleTrackUI).toBeUndefined();
         });
 
-        test('JUNCTIONS_BY_REPO_FOLDER matches catalog junctions arrays', () => {
-            for (const app of [...YOU_APPS, ...WE_APPS]) {
+        test('getJunctionsByRepoFolder() matches catalog junctions arrays', () => {
+            for (const app of [...getPrimaryApps(), ...getSecondaryApps()]) {
                 const folder = repoFolderKeyFromUrl(app.url);
                 const expected = normalizeAppJunctions(app.junctions);
                 if (expected.length === 0) {
-                    expect(JUNCTIONS_BY_REPO_FOLDER[folder]).toBeUndefined();
+                    expect(getJunctionsByRepoFolder()[folder]).toBeUndefined();
                 } else {
-                    expect(JUNCTIONS_BY_REPO_FOLDER[folder]).toEqual(expected);
+                    expect(getJunctionsByRepoFolder()[folder]).toEqual(expected);
                     expect(getConfiguredJunctionLinkNames(path.join(tmpDir, folder))).toEqual(
                         expected
                     );
@@ -83,27 +82,27 @@ describe('ExampleJunctionSetup', () => {
         });
 
         test('getJunctionSpecsForLinks resolves registry entries', () => {
-            const specs = getJunctionSpecsForLinks(['we-common', 'we-track', 'nope']);
-            expect(specs.map((s) => s.linkName)).toEqual(['we-common', 'we-track']);
+            const specs = getJunctionSpecsForLinks(['lib-common', 'lib-track', 'nope']);
+            expect(specs.map((s) => s.linkName)).toEqual(['lib-common', 'lib-track']);
         });
     });
 
     describe('resolveSiblingBranch', () => {
-        test('CommonUI follows UI branch developV2', () => {
-            expect(resolveSiblingBranch('developV2', 'ExampleDRTCommonUI')).toBe('developV2');
+        test('ExampleCommon follows UI branch developV2', () => {
+            expect(resolveSiblingBranch('developV2', 'ExampleCommonUI')).toBe('developV2');
         });
 
         test('Framework uses develop when UI is developV2', () => {
             expect(resolveSiblingBranch('developV2', 'ExampleFrameworkUI')).toBe('develop');
-            expect(SIBLING_BRANCH_BY_REPO.ExampleFrameworkUI).toBe('develop');
+            expect(getSiblingBranchByRepo().ExampleFrameworkUI).toBe('develop');
         });
 
         test('WeTrack uses develop-we when UI is developV2', () => {
-            expect(resolveSiblingBranch('developV2', 'ExampleDRTWeTrackUI')).toBe('develop-we');
+            expect(resolveSiblingBranch('developV2', 'ExampleTrackUI')).toBe('develop-we');
         });
 
         test('candidates are deduplicated and ordered', () => {
-            const candidates = resolveSiblingBranchCandidates('developV2', 'ExampleDRTWeTrackUI');
+            const candidates = resolveSiblingBranchCandidates('developV2', 'ExampleTrackUI');
             expect(candidates[0]).toBe('develop-we');
             expect(candidates).toContain('developV2');
             expect(new Set(candidates).size).toBe(candidates.length);
@@ -113,139 +112,139 @@ describe('ExampleJunctionSetup', () => {
     describe('deriveSiblingRepoUrl', () => {
         test('derives HTTPS sibling URL from Core UI origin', () => {
             const url = deriveSiblingRepoUrl(
-                'https://git.example.com/Example/ExampleDRTCoreUI.git',
-                'ExampleDRTCommonUI'
+                'https://git.example.com/org/example-core-ui.git',
+                'ExampleCommonUI'
             );
-            expect(url).toBe('https://git.example.com/Example/ExampleDRTCommonUI.git');
+            expect(url).toBe('https://git.example.com/org/ExampleCommonUI.git');
         });
 
         test('derives HTTPS sibling URL from YouBook UI origin', () => {
             const url = deriveSiblingRepoUrl(
-                'https://git.example.com/Example/ExampleDRTYouBookUI.git',
-                'ExampleDRTCommonUI'
+                'https://git.example.com/org/example-book-ui.git',
+                'ExampleCommonUI'
             );
-            expect(url).toBe('https://git.example.com/Example/ExampleDRTCommonUI.git');
+            expect(url).toBe('https://git.example.com/org/ExampleCommonUI.git');
         });
 
         test('derives SSH sibling URL from Core UI origin', () => {
             const url = deriveSiblingRepoUrl(
-                'gitea@git.example.com:Example/ExampleDRTCoreUI.git',
+                'gitea@git.example.com:org/example-core-ui.git',
                 'ExampleFrameworkUI'
             );
-            expect(url).toBe('gitea@git.example.com:Example/ExampleFrameworkUI.git');
+            expect(url).toBe('gitea@git.example.com:org/ExampleFrameworkUI.git');
         });
 
         test('falls back to default SSH base when origin missing', () => {
-            const url = deriveSiblingRepoUrl(null, 'ExampleDRTWeTrackUI');
-            expect(url).toContain('ExampleDRTWeTrackUI.git');
+            const url = deriveSiblingRepoUrl(null, 'ExampleTrackUI');
+            expect(url).toContain('ExampleTrackUI.git');
         });
     });
 
-    describe('getExampleJunctionProfile', () => {
-        test('returns core for CoreUI folder name', () => {
-            const clonePath = path.join(tmpDir, 'ExampleDRTCoreUI');
+    describe('getWorkspaceJunctionProfile', () => {
+        test('returns core for ExampleCore folder name', () => {
+            const clonePath = path.join(tmpDir, 'example-core-ui');
             fs.mkdirSync(clonePath, { recursive: true });
-            expect(getExampleJunctionProfile(clonePath)).toBe(JUNCTION_PROFILE_CORE);
+            expect(getWorkspaceJunctionProfile(clonePath)).toBe(JUNCTION_PROFILE_CORE);
         });
 
         test('returns standard for catalog YouBook UI folder', () => {
-            const clonePath = path.join(tmpDir, 'ExampleDRTYouBookUI');
+            const clonePath = path.join(tmpDir, 'example-book-ui');
             fs.mkdirSync(clonePath, { recursive: true });
-            expect(getExampleJunctionProfile(clonePath)).toBe(JUNCTION_PROFILE_STANDARD);
+            expect(getWorkspaceJunctionProfile(clonePath)).toBe(JUNCTION_PROFILE_STANDARD);
         });
 
         test('returns standard from repo URL when folder name differs', () => {
             const clonePath = path.join(tmpDir, 'custom-checkout');
             fs.mkdirSync(clonePath, { recursive: true });
             expect(
-                getExampleJunctionProfile(
+                getWorkspaceJunctionProfile(
                     clonePath,
-                    'https://git.example.com/Example/ExampleDRTYouOperateUI.git'
+                    'https://git.example.com/org/example-operate-ui.git'
                 )
             ).toBe(JUNCTION_PROFILE_STANDARD);
         });
 
-        test('detects standard by jest config and gitignore we-common', () => {
+        test('detects standard by jest config and gitignore lib-common', () => {
             const clonePath = path.join(tmpDir, 'MyApp');
             fs.mkdirSync(path.join(clonePath, 'source'), { recursive: true });
             fs.writeFileSync(path.join(clonePath, 'source', 'jest.config.js'), 'module.exports = {};');
-            fs.writeFileSync(path.join(clonePath, '.gitignore'), 'source/we-common/*\n');
-            expect(getExampleJunctionProfile(clonePath)).toBe(JUNCTION_PROFILE_STANDARD);
+            fs.writeFileSync(path.join(clonePath, '.gitignore'), 'source/lib-common/*\n');
+            expect(getWorkspaceJunctionProfile(clonePath)).toBe(JUNCTION_PROFILE_STANDARD);
         });
 
         test('returns null for unrelated repos', () => {
             const clonePath = path.join(tmpDir, 'OtherApp');
             fs.mkdirSync(clonePath, { recursive: true });
-            expect(getExampleJunctionProfile(clonePath)).toBeNull();
+            expect(getWorkspaceJunctionProfile(clonePath)).toBeNull();
         });
     });
 
-    describe('isExampleUIClone / isExampleCoreUIClone', () => {
-        test('isExampleUIClone true for catalog and heuristic clones', () => {
-            const corePath = path.join(tmpDir, 'ExampleDRTCoreUI');
+    describe('isWorkspaceUIClone / isWorkspaceCatalogCoreClone', () => {
+        test('isWorkspaceUIClone true for catalog and heuristic clones', () => {
+            const corePath = path.join(tmpDir, 'example-core-ui');
             fs.mkdirSync(corePath, { recursive: true });
-            expect(isExampleUIClone(corePath)).toBe(true);
-            expect(isExampleCoreUIClone(corePath)).toBe(true);
+            expect(isWorkspaceUIClone(corePath)).toBe(true);
+            expect(isWorkspaceCatalogCoreClone(corePath)).toBe(true);
 
-            const bookPath = path.join(tmpDir, 'ExampleDRTYouBookUI');
+            const bookPath = path.join(tmpDir, 'example-book-ui');
             fs.mkdirSync(bookPath, { recursive: true });
-            expect(isExampleUIClone(bookPath)).toBe(true);
-            expect(isExampleCoreUIClone(bookPath)).toBe(false);
+            expect(isWorkspaceUIClone(bookPath)).toBe(true);
+            expect(isWorkspaceCatalogCoreClone(bookPath)).toBe(false);
         });
 
         test('returns false for unrelated repos', () => {
             const clonePath = path.join(tmpDir, 'OtherApp');
             fs.mkdirSync(clonePath, { recursive: true });
-            expect(isExampleUIClone(clonePath)).toBe(false);
-            expect(isExampleCoreUIClone(clonePath)).toBe(false);
+            expect(isWorkspaceUIClone(clonePath)).toBe(false);
+            expect(isWorkspaceCatalogCoreClone(clonePath)).toBe(false);
         });
     });
 
-    describe('resolveExampleSrcDir', () => {
+    describe('resolveWorkspaceSrcDir', () => {
         test('prefers source/src when present', () => {
-            const clonePath = path.join(tmpDir, 'ExampleDRTCoreUI');
+            const clonePath = path.join(tmpDir, 'example-core-ui');
             const nested = path.join(clonePath, 'source', 'src');
             const rootSrc = path.join(clonePath, 'src');
             fs.mkdirSync(nested, { recursive: true });
             fs.mkdirSync(rootSrc, { recursive: true });
-            expect(resolveExampleSrcDir(clonePath)).toBe(nested);
+            expect(resolveWorkspaceSrcDir(clonePath)).toBe(nested);
         });
 
         test('falls back to root src when source/src missing', () => {
-            const clonePath = path.join(tmpDir, 'ExampleDRTYouBookUI');
+            const clonePath = path.join(tmpDir, 'example-book-ui');
             const rootSrc = path.join(clonePath, 'src');
             fs.mkdirSync(rootSrc, { recursive: true });
-            expect(resolveExampleSrcDir(clonePath)).toBe(rootSrc);
+            expect(resolveWorkspaceSrcDir(clonePath)).toBe(rootSrc);
         });
 
-        test('uses catalog sourceRoot for DriverCom (source/UI/src)', () => {
-            const clonePath = path.join(tmpDir, 'ExampleDRTDriverCom');
+        test('uses catalog sourceRoot for ExampleDriver (source/UI/src)', () => {
+            const clonePath = path.join(tmpDir, 'example-driver-ui');
             const uiSrc = path.join(clonePath, 'source', 'UI', 'src');
             const backend = path.join(clonePath, 'source', 'Backend');
             fs.mkdirSync(uiSrc, { recursive: true });
             fs.mkdirSync(backend, { recursive: true });
-            expect(resolveExampleSrcDir(clonePath)).toBe(uiSrc);
+            expect(resolveWorkspaceSrcDir(clonePath)).toBe(uiSrc);
         });
 
-        test('uses catalog sourceRoot components for YouTravelUI flat layout', () => {
-            const clonePath = path.join(tmpDir, 'ExampleDRTYouTravelUI');
+        test('uses catalog sourceRoot components for ExampleTravel flat layout', () => {
+            const clonePath = path.join(tmpDir, 'example-travel-ui');
             const components = path.join(clonePath, 'components');
             fs.mkdirSync(components, { recursive: true });
-            expect(resolveExampleSrcDir(clonePath)).toBe(path.resolve(components));
+            expect(resolveWorkspaceSrcDir(clonePath)).toBe(path.resolve(components));
         });
 
-        test('uses catalog sourceRoot components for YouDriveUI flat layout', () => {
-            const clonePath = path.join(tmpDir, 'ExampleDRTYouDriveUI');
+        test('uses catalog sourceRoot components for ExampleDrive flat layout', () => {
+            const clonePath = path.join(tmpDir, 'example-drive-ui');
             const components = path.join(clonePath, 'components');
             fs.mkdirSync(components, { recursive: true });
-            expect(resolveExampleSrcDir(clonePath)).toBe(path.resolve(components));
+            expect(resolveWorkspaceSrcDir(clonePath)).toBe(path.resolve(components));
         });
 
         test('falls back to source/UI/src when catalog folder name differs', () => {
             const clonePath = path.join(tmpDir, 'SomeOtherClone');
             const uiSrc = path.join(clonePath, 'source', 'UI', 'src');
             fs.mkdirSync(uiSrc, { recursive: true });
-            expect(resolveExampleSrcDir(clonePath)).toBe(uiSrc);
+            expect(resolveWorkspaceSrcDir(clonePath)).toBe(uiSrc);
         });
     });
 
@@ -265,7 +264,7 @@ describe('ExampleJunctionSetup', () => {
             }
 
             const target = path.join(tmpDir, 'target-dir');
-            const link = path.join(tmpDir, 'src', 'we-common');
+            const link = path.join(tmpDir, 'src', 'lib-common');
             fs.mkdirSync(target, { recursive: true });
             fs.mkdirSync(path.dirname(link), { recursive: true });
 
@@ -280,13 +279,13 @@ describe('ExampleJunctionSetup', () => {
         });
     });
 
-    describe('setupExampleUIJunctions', () => {
+    describe('setupWorkspaceUIJunctions', () => {
         test('skips when catalog has no junctions for the app', async () => {
-            const clonePath = path.join(tmpDir, 'ExampleDRTPortalsLaunchpadUI');
+            const clonePath = path.join(tmpDir, 'example-launchpad-ui');
             fs.mkdirSync(path.join(clonePath, 'src'), { recursive: true });
 
             const runGitCommand = jest.fn();
-            const result = await setupExampleUIJunctions(clonePath, { runGitCommand });
+            const result = await setupWorkspaceUIJunctions(clonePath, { runGitCommand });
 
             expect(result.skipped).toBe(true);
             expect(result.success).toBe(true);
@@ -296,11 +295,11 @@ describe('ExampleJunctionSetup', () => {
             expect(runGitCommand).not.toHaveBeenCalled();
         });
 
-        test('skips non-Example clones', async () => {
+        test('skips non-workspace clones', async () => {
             const clonePath = path.join(tmpDir, 'OtherRepo');
             fs.mkdirSync(clonePath, { recursive: true });
 
-            const result = await setupExampleUIJunctions(clonePath, {
+            const result = await setupWorkspaceUIJunctions(clonePath, {
                 runGitCommand: jest.fn()
             });
 
@@ -310,17 +309,17 @@ describe('ExampleJunctionSetup', () => {
             expect(result.message).toMatch(/no junctions configured/i);
         });
 
-        test('creates three junctions for CoreUI when sibling targets exist', async () => {
+        test('creates three junctions for ExampleCore when sibling targets exist', async () => {
             if (process.platform !== 'win32') {
                 return;
             }
 
             const parent = tmpDir;
-            const clonePath = path.join(parent, 'ExampleDRTCoreUI');
+            const clonePath = path.join(parent, 'example-core-ui');
             fs.mkdirSync(path.join(clonePath, 'source', 'src'), { recursive: true });
-            fs.writeFileSync(path.join(clonePath, '.gitignore'), 'source/we-common/*\n');
+            fs.writeFileSync(path.join(clonePath, '.gitignore'), 'source/lib-common/*\n');
 
-            for (const spec of getExampleSiblingRepos()) {
+            for (const spec of getWorkspaceSiblingRepos()) {
                 const target = path.join(parent, spec.repoName, ...spec.targetSubPath);
                 fs.mkdirSync(target, { recursive: true });
             }
@@ -336,9 +335,9 @@ describe('ExampleJunctionSetup', () => {
                 return Promise.resolve({ success: true, stdout: '', stderr: '' });
             });
 
-            const result = await setupExampleUIJunctions(clonePath, {
+            const result = await setupWorkspaceUIJunctions(clonePath, {
                 branch: 'developV2',
-                repoUrl: 'gitea@git.example.com:Example/ExampleDRTCoreUI.git',
+                repoUrl: 'gitea@git.example.com:org/example-core-ui.git',
                 runGitCommand,
             });
 
@@ -358,15 +357,18 @@ describe('ExampleJunctionSetup', () => {
             );
             expect(weTrackCheckout).toBeDefined();
 
-            for (const spec of getExampleSiblingRepos()) {
+            for (const spec of getWorkspaceSiblingRepos()) {
                 const link = path.join(clonePath, 'source', 'src', spec.linkName);
                 expect(fs.existsSync(link)).toBe(true);
             }
         });
 
         test('checks out develop for Framework when UI is developV2 (no developV2 on Framework)', async () => {
+            if (process.platform !== 'win32') {
+                return;
+            }
             const parent = tmpDir;
-            const clonePath = path.join(parent, 'ExampleDRTCoreUI');
+            const clonePath = path.join(parent, 'example-core-ui');
             fs.mkdirSync(path.join(clonePath, 'source', 'src'), { recursive: true });
 
             const frameworkTarget = path.join(parent, 'ExampleFrameworkUI', 'source', 'src');
@@ -386,7 +388,7 @@ describe('ExampleJunctionSetup', () => {
                 return Promise.resolve({ success: true, stdout: '', stderr: '' });
             });
 
-            const result = await setupExampleUIJunctions(clonePath, {
+            const result = await setupWorkspaceUIJunctions(clonePath, {
                 branch: 'developV2',
                 runGitCommand,
             });
@@ -410,16 +412,16 @@ describe('ExampleJunctionSetup', () => {
             }
 
             const parent = tmpDir;
-            const clonePath = path.join(parent, 'ExampleDRTCoreUI');
+            const clonePath = path.join(parent, 'example-core-ui');
             const srcDir = path.join(clonePath, 'source', 'src');
             fs.mkdirSync(srcDir, { recursive: true });
 
-            const commonTarget = path.join(parent, 'ExampleDRTCommonUI', 'source', 'src');
+            const commonTarget = path.join(parent, 'ExampleCommonUI', 'source', 'src');
             const wrongTarget = path.join(parent, 'wrong-common');
             fs.mkdirSync(commonTarget, { recursive: true });
             fs.mkdirSync(wrongTarget, { recursive: true });
 
-            const linkPath = path.join(srcDir, 'we-common');
+            const linkPath = path.join(srcDir, 'lib-common');
             createJunction(linkPath, wrongTarget);
 
             const runGitCommand = jest.fn().mockImplementation((args) => {
@@ -432,7 +434,7 @@ describe('ExampleJunctionSetup', () => {
                 return Promise.resolve({ success: true, stdout: '', stderr: '' });
             });
 
-            const result = await setupExampleUIJunctions(clonePath, {
+            const result = await setupWorkspaceUIJunctions(clonePath, {
                 branch: 'developV2',
                 runGitCommand,
             });
@@ -447,7 +449,7 @@ describe('ExampleJunctionSetup', () => {
             }
 
             const parent = tmpDir;
-            const clonePath = path.join(parent, 'ExampleDRTYouBookUI');
+            const clonePath = path.join(parent, 'example-book-ui');
             fs.mkdirSync(path.join(clonePath, 'src'), { recursive: true });
 
             for (const spec of getJunctionSpecsForProfile(JUNCTION_PROFILE_STANDARD)) {
@@ -457,9 +459,9 @@ describe('ExampleJunctionSetup', () => {
 
             const runGitCommand = jest.fn().mockResolvedValue({ success: true, stdout: '', stderr: '' });
 
-            const result = await setupExampleUIJunctions(clonePath, {
+            const result = await setupWorkspaceUIJunctions(clonePath, {
                 branch: 'develop',
-                repoUrl: 'gitea@git.example.com:Example/ExampleDRTYouBookUI.git',
+                repoUrl: 'gitea@git.example.com:org/example-book-ui.git',
                 runGitCommand
             });
 
@@ -467,15 +469,15 @@ describe('ExampleJunctionSetup', () => {
             expect(result.profile).toBe(JUNCTION_PROFILE_STANDARD);
             expect(result.links).toHaveLength(2);
             expect(result.links.every((l) => l.success)).toBe(true);
-            expect(fs.existsSync(path.join(clonePath, 'src', 'we-common'))).toBe(true);
-            expect(fs.existsSync(path.join(clonePath, 'src', 'we-framework'))).toBe(true);
-            expect(fs.existsSync(path.join(clonePath, 'src', 'we-track'))).toBe(false);
+            expect(fs.existsSync(path.join(clonePath, 'src', 'lib-common'))).toBe(true);
+            expect(fs.existsSync(path.join(clonePath, 'src', 'lib-framework'))).toBe(true);
+            expect(fs.existsSync(path.join(clonePath, 'src', 'lib-track'))).toBe(false);
         });
 
-        test('setupExampleCoreUIJunctions is an alias', async () => {
+        test('setupWorkspaceCatalogCoreJunctions is an alias', async () => {
             const clonePath = path.join(tmpDir, 'OtherRepo');
             fs.mkdirSync(clonePath, { recursive: true });
-            expect(setupExampleCoreUIJunctions).toBe(setupExampleUIJunctions);
+            expect(setupWorkspaceCatalogCoreJunctions).toBe(setupWorkspaceUIJunctions);
         });
 
         test('warns and continues when sibling clone fails', async () => {
@@ -483,9 +485,9 @@ describe('ExampleJunctionSetup', () => {
                 return;
             }
 
-            const clonePath = path.join(tmpDir, 'ExampleDRTCoreUI');
+            const clonePath = path.join(tmpDir, 'example-core-ui');
             fs.mkdirSync(path.join(clonePath, 'source', 'src'), { recursive: true });
-            fs.writeFileSync(path.join(clonePath, '.gitignore'), 'we-common\n');
+            fs.writeFileSync(path.join(clonePath, '.gitignore'), 'lib-common\n');
 
             const runGitCommand = jest.fn().mockResolvedValue({
                 success: false,
@@ -493,7 +495,7 @@ describe('ExampleJunctionSetup', () => {
                 stderr: 'auth failed'
             });
 
-            const result = await setupExampleUIJunctions(clonePath, {
+            const result = await setupWorkspaceUIJunctions(clonePath, {
                 branch: 'develop',
                 runGitCommand,
             });

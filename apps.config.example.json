@@ -1,0 +1,99 @@
+{
+  "catalogGroups": [
+    {
+      "id": "primary",
+      "label": "Primary applications",
+      "apps": [
+        {
+          "name": "ExampleLaunchpadUI",
+          "url": "https://git.example.com/org/example-launchpad-ui.git",
+          "defaultBranch": "main"
+        },
+        {
+          "name": "ExampleBookUI",
+          "url": "https://git.example.com/org/example-book-ui.git",
+          "junctions": ["lib-common", "lib-framework"],
+          "defaultBranch": "main"
+        },
+        {
+          "name": "ExampleTravelUI",
+          "url": "https://git.example.com/org/example-travel-ui.git",
+          "sourceRoot": "components",
+          "scopeJestToSourceRoot": true,
+          "defaultBranch": "develop"
+        }
+      ]
+    },
+    {
+      "id": "secondary",
+      "label": "Platform libraries",
+      "apps": [
+        {
+          "name": "ExampleCoreUI",
+          "url": "https://git.example.com/org/example-core-ui.git",
+          "junctions": ["lib-common", "lib-framework", "lib-track"],
+          "defaultBranch": "main"
+        },
+        {
+          "name": "ExampleCommonUI",
+          "url": "https://git.example.com/org/example-common-ui.git",
+          "defaultBranch": "main"
+        },
+        {
+          "name": "ExampleFrameworkUI",
+          "url": "https://git.example.com/org/example-framework-ui.git",
+          "defaultBranch": "develop"
+        },
+        {
+          "name": "ExampleDriverUI",
+          "url": "https://git.example.com/org/example-driver-ui.git",
+          "junctions": ["lib-common", "lib-framework"],
+          "sourceRoot": "source/UI/src",
+          "defaultBranch": "main"
+        }
+      ]
+    }
+  ],
+  "junction": {
+    "standardLinkNames": ["lib-common", "lib-framework"],
+    "coreLinkNames": ["lib-common", "lib-framework", "lib-track"],
+    "specs": [
+      {
+        "linkName": "lib-common",
+        "repoName": "ExampleCommonUI",
+        "targetSubPath": ["source", "src"]
+      },
+      {
+        "linkName": "lib-framework",
+        "repoName": "ExampleFrameworkUI",
+        "targetSubPath": ["source", "src"]
+      },
+      {
+        "linkName": "lib-track",
+        "repoName": "ExampleTrackUI",
+        "targetSubPath": ["src"]
+      }
+    ],
+    "gitSshFallbackBase": "git@git.example.com:org",
+    "primaryWorkspaceRepoFolder": "ExampleCoreUI",
+    "siblingBranchByRepo": {
+      "ExampleFrameworkUI": "develop",
+      "ExampleTrackUI": "develop-we"
+    },
+    "siblingBranchFallbacks": ["main", "develop-we", "develop"],
+    "junctionSourceRepoFolders": ["ExampleCommonUI", "ExampleFrameworkUI", "ExampleTrackUI"],
+    "workspaceRepoFolderPattern": "examplecoreui"
+  },
+  "integrations": {
+    "gitHostSettingsUrl": "https://git.example.com/user/settings/applications",
+    "gitReporterName": "Code Coverage Lens Reporter",
+    "gitReporterEmail": "coverage-lens@example.com"
+  },
+  "assistant": {
+    "adminEmail": "admin@example.com"
+  },
+  "defaults": {
+    "defaultBranchFallback": "main",
+    "remoteCoverageBranchFallbacks": ["main", "develop"]
+  }
+}

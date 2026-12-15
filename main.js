@@ -27,6 +27,8 @@ const {
 const { readAppPreferences, writeAppPreferences } = require('./src/services/appPreferences');
 const { listImmediateChildDirectories } = require('./src/services/superDashboardParentScan');
 const { createAssistantServerManager } = require('./src/services/assistantServer');
+const { loadAppsConfigFromCandidates, getCatalogSnapshot } = require('./src/data/appsConfigLoader');
+const { listAppsConfigCandidates } = require('./src/data/appsConfigPaths');
 
 let mainWindow;
 let nodeInstallProgress = null;
@@ -85,7 +87,7 @@ function createWindow() {
             preload: path.join(__dirname, 'preload.js')
         },
         backgroundColor: '#0f0f1a',
-        title: 'CodeCoverageLens Lens',
+        title: 'Code Coverage Lens',
         icon: path.join(__dirname, 'icon.png')
     });
 
@@ -100,6 +102,9 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
+    const configCandidates = listAppsConfigCandidates(app, __dirname);
+    loadAppsConfigFromCandidates(configCandidates);
+
     // Repo command logs must not target app.asar (read-only archive → ENOTDIR on mkdir).
     process.env.CODE_ANALYZER_LOGS_DIR = path.join(app.getPath('userData'), 'logs');
     createWindow();
@@ -119,6 +124,8 @@ app.on('activate', () => {
 });
 
 // IPC Handlers
+
+ipcMain.handle('apps:getCatalog', async () => getCatalogSnapshot());
 
 ipcMain.handle('fs:exists', async (_event, filePath) => {
     if (!filePath || typeof filePath !== 'string') return false;
@@ -515,7 +522,7 @@ ipcMain.handle('app:openDetachedWindow', async (event, { app: appData, branch, t
             preload: path.join(__dirname, 'preload.js')
         },
         backgroundColor: '#0f0f1a',
-        title: `CodeCoverageLens Lens - ${appData.name}`
+        title: `Code Coverage Lens - ${appData.name}`
     });
 
     const runId = runStore.register({ app: appData.name, branch: branch || '' });

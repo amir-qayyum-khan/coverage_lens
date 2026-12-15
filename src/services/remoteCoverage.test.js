@@ -1,4 +1,4 @@
-const { resolveRemoteCoverageBranches } = require('../data/appsCatalog');
+const { resolveRemoteCoverageBranches } = require('../utils/catalogUtils');
 const { fetchAppCoverage, sumLoadedTestCounts, getSavedGitCredentials } = require('./remoteCoverage');
 
 describe('remoteCoverage', () => {
@@ -24,7 +24,10 @@ describe('remoteCoverage', () => {
         });
         window.electronAPI = { fetchRemoteCoverage };
 
-        const out = await fetchAppCoverage(app);
+        const out = await fetchAppCoverage(app, {
+            defaultBranchFallback: 'main',
+            remoteCoverageBranchFallbacks: ['main', 'develop']
+        });
 
         expect(out).toEqual({
             lines: cov.lines,
@@ -34,7 +37,11 @@ describe('remoteCoverage', () => {
             branch: 'developV2',
             generatedAt: 't'
         });
-        expect(fetchRemoteCoverage).toHaveBeenCalledWith(app.url, creds, resolveRemoteCoverageBranches(app));
+        expect(fetchRemoteCoverage).toHaveBeenCalledWith(
+            app.url,
+            creds,
+            resolveRemoteCoverageBranches(app, 'main', ['main', 'develop'])
+        );
         expect(getSavedGitCredentials()).toEqual(creds);
     });
 

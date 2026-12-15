@@ -1,18 +1,11 @@
 /**
- * Assistant settings. Change adminEmail here to point users at a different administrator;
- * it is shown wherever the assistant says "ask your administrator".
- */
-const ASSISTANT_SETTINGS = {
-    adminEmail: 'amir.khan@CodeCoverageLens.com'
-};
-
-/**
- * "ask your administrator (email)" fragment, or just "ask your administrator" when no email is set.
+ * Renderer-safe assistant copy (no filesystem / config imports).
  * @param {string} [email]
  * @returns {string}
  */
-function askAdministrator(email = ASSISTANT_SETTINGS.adminEmail) {
-    return email ? `ask your administrator (${email})` : 'ask your administrator';
+function askAdministrator(email) {
+    const resolved = typeof email === 'string' ? email.trim() : '';
+    return resolved ? `ask your administrator (${resolved})` : 'ask your administrator';
 }
 
-module.exports = { ASSISTANT_SETTINGS, askAdministrator };
+module.exports = { askAdministrator };

@@ -12,9 +12,9 @@ beforeEach(() => {
 
 describe('runStore', () => {
     it('registers a running entry', () => {
-        const id = store.register({ app: 'CommonUI', branch: 'developV2' });
+        const id = store.register({ app: 'ExampleCommon', branch: 'developV2' });
         const run = store.get(id);
-        expect(run).toMatchObject({ id, app: 'CommonUI', branch: 'developV2', status: 'running', error: null });
+        expect(run).toMatchObject({ id, app: 'ExampleCommon', branch: 'developV2', status: 'running', error: null });
         expect(typeof run.startedAt).toBe('number');
     });
 

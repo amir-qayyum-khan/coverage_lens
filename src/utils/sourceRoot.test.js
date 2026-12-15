@@ -24,7 +24,7 @@ describe('sourceRoot', () => {
     });
 
     describe('resolveCollectCoverageScope', () => {
-        test('returns src when jestRoot is CoreUI source package', () => {
+        test('returns src when jestRoot is ExampleCore source package', () => {
             const jestRoot = path.join(tmpDir, 'source');
             fs.mkdirSync(path.join(jestRoot, 'src', 'components'), { recursive: true });
             expect(resolveCollectCoverageScope(jestRoot)).toBe('src');
@@ -35,14 +35,14 @@ describe('sourceRoot', () => {
             expect(resolveCollectCoverageScope(tmpDir)).toBe('source/src');
         });
 
-        test('returns src when jestRoot is DriverCom source/UI package', () => {
+        test('returns src when jestRoot is ExampleDriver source/UI package', () => {
             const jestRoot = path.join(tmpDir, 'source', 'UI');
             fs.mkdirSync(path.join(jestRoot, 'src', 'components'), { recursive: true });
             expect(resolveCollectCoverageScope(jestRoot)).toBe('src');
         });
     });
 
-    describe('findSourceRootUnder / DriverCom layout', () => {
+    describe('findSourceRootUnder / ExampleDriver layout', () => {
         test('prefers source/UI/src over bare source when source/src missing', () => {
             const uiSrc = path.join(tmpDir, 'source', 'UI', 'src');
             const backend = path.join(tmpDir, 'source', 'Backend');
@@ -69,7 +69,7 @@ describe('sourceRoot', () => {
 
     describe('findSourceRootUnder / flat YouDrive layout', () => {
         test('uses catalog sourceRoot components when clone has no src', () => {
-            const clonePath = path.join(tmpDir, 'ExampleDRTYouDriveUI');
+            const clonePath = path.join(tmpDir, 'example-drive-ui');
             const components = path.join(clonePath, 'components');
             fs.mkdirSync(components, { recursive: true });
             expect(findSourceRootUnder(clonePath)).toBe(path.resolve(components));
@@ -77,8 +77,8 @@ describe('sourceRoot', () => {
             expect(resolveCollectCoverageScope(clonePath)).toBe('components');
         });
 
-        test('uses catalog sourceRoot components for YouTravelUI', () => {
-            const clonePath = path.join(tmpDir, 'ExampleDRTYouTravelUI');
+        test('uses catalog sourceRoot components for ExampleTravel', () => {
+            const clonePath = path.join(tmpDir, 'example-travel-ui');
             const components = path.join(clonePath, 'components');
             fs.mkdirSync(components, { recursive: true });
             expect(findSourceRootUnder(clonePath)).toBe(path.resolve(components));
